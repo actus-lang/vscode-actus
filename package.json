@@ -64,6 +64,10 @@
       {
         "id": "actus.serverStatus",
         "name": "Language Server"
+      },
+      {
+        "id": "actus.commands",
+        "name": "Actus Commands"
       }
       ]
     },

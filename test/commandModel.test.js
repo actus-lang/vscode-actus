@@ -1,0 +1,17 @@
+const assert = require('node:assert/strict');
+const test = require('node:test');
+
+const { commandArguments, commandEntries } = require('../out/commandModel.js');
+
+test('command registry exposes the supported Actus CLI surface', () => {
+  assert.deepEqual(commandEntries().map(entry => entry.id), [
+    'new', 'check', 'build', 'run', 'test', 'fmt', 'watch', 'lock',
+  ]);
+});
+
+test('command arguments preserve the selected source and deterministic flags', () => {
+  assert.deepEqual(commandArguments('check', '/workspace/main.act'), ['check', '/workspace/main.act']);
+  assert.deepEqual(commandArguments('fmt'), ['fmt', '--check']);
+  assert.deepEqual(commandArguments('watch'), ['watch', '--once']);
+  assert.deepEqual(commandArguments('lock'), ['lock', '--check']);
+});

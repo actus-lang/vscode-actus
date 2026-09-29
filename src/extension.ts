@@ -7,6 +7,8 @@ import {
 } from 'vscode-languageclient/node';
 
 import { resolveActusCommand } from './actusCommand';
+import { ActusCommandId, commandArguments } from './commandModel';
+import { ActusCommandView } from './commandView';
 import { actusDocumentSelector } from './documentSelector';
 import { ActusExtensionConfiguration, readActusConfiguration } from './extensionConfiguration';
 import { SerialOperationQueue } from './lifecycleQueue';
@@ -19,11 +21,20 @@ const lifecycle = new SerialOperationQueue();
 export function activate(context: vscode.ExtensionContext): void {
   const output = vscode.window.createOutputChannel('Actus Language Server');
   const statusView = new ActusStatusView();
+  const commandView = new ActusCommandView();
   context.subscriptions.push(statusView, vscode.window.createTreeView('actus.serverStatus', {
     treeDataProvider: statusView,
     showCollapseAll: false,
   }));
+  context.subscriptions.push(commandView, vscode.window.createTreeView('actus.commands', {
+    treeDataProvider: commandView,
+    showCollapseAll: false,
+  }));
   context.subscriptions.push(output);
+  context.subscriptions.push(vscode.commands.registerCommand(
+    'actus.executeCommand',
+    (id: ActusCommandId) => executeActusCommand(id, context, output),
+  ));
   context.subscriptions.push(
     vscode.workspace.onDidChangeConfiguration(event => {
       if (event.affectsConfiguration('actus')) {
@@ -44,6 +55,58 @@ export function activate(context: vscode.ExtensionContext): void {
     detail: 'Preparing language server',
   });
   lifecycle.enqueue(() => startClient(context, output, statusView));
+}
+
+async function executeActusCommand(
+  id: ActusCommandId,
+  context: vscode.ExtensionContext,
+  output: vscode.OutputChannel,
+): Promise<void> {
+  if (!vscode.workspace.isTrusted) {
+    void vscode.window.showWarningMessage('Actus commands require a trusted workspace.');
+    return;
+  }
+  const configuration = readActusConfiguration();
+  const sourcePath = vscode.window.activeTextEditor?.document.uri.scheme === 'file'
+    ? vscode.window.activeTextEditor.document.uri.fsPath
+    : undefined;
+  let projectName: string | undefined;
+  if (id === 'new') {
+    projectName = await vscode.window.showInputBox({ prompt: 'Project name for actus new' });
+    if (!projectName) return;
+  }
+  const command = resolveActusCommand({
+    configuredPath: configuration.compilerPath,
+    workspaceRoot: configuration.workspaceFolder?.uri.fsPath,
+    extensionPath: context.extensionPath,
+    homeDirectory: process.env.HOME ?? process.env.USERPROFILE,
+    platform: process.platform,
+  });
+  const args = commandArguments(id, sourcePath, projectName);
+  output.show(true);
+  output.appendLine(`$ ${command} ${args.join(' ')}`);
+  await runActusProcess(command, args, configuration.workspaceFolder?.uri.fsPath, output);
+}
+
+function runActusProcess(
+  command: string,
+  args: string[],
+  cwd: string | undefined,
+  output: vscode.OutputChannel,
+): Promise<void> {
+  return new Promise(resolve => {
+    const child = spawn(command, args, { cwd, shell: false, stdio: ['ignore', 'pipe', 'pipe'] });
+    child.stdout?.on('data', data => output.append(data.toString()));
+    child.stderr?.on('data', data => output.append(data.toString()));
+    child.on('error', error => {
+      output.appendLine(`actus command failed to start: ${error.message}`);
+      resolve();
+    });
+    child.on('close', code => {
+      output.appendLine(`actus command exited with status ${code ?? 'unknown'}`);
+      resolve();
+    });
+  });
 }
 
 export function deactivate(): Thenable<void> {
