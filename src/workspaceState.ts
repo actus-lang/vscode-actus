@@ -1,4 +1,5 @@
 import { readdir } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import * as path from 'node:path';
 
 export type ActusWorkspaceKind = 'none' | 'empty' | 'project' | 'other';
@@ -17,4 +18,8 @@ export async function detectWorkspaceKind(workspaceRoot?: string): Promise<Actus
 
 export function workspaceManifestPath(workspaceRoot: string): string {
   return path.join(workspaceRoot, 'Actus.toml');
+}
+
+export function hasDefaultEntry(workspaceRoot?: string): boolean {
+  return workspaceRoot ? existsSync(path.join(workspaceRoot, 'src', 'main.act')) : false;
 }

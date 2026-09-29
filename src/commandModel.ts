@@ -19,28 +19,28 @@ export function commandContributionId(id: ActusCommandId): string {
 }
 
 const COMMANDS: ActusCommandEntry[] = [
-  { id: 'new', label: 'actus new', description: 'Create a project' },
-  { id: 'check', label: 'actus check', description: 'Validate source' },
-  { id: 'build', label: 'actus build', description: 'Build an artifact' },
-  { id: 'run', label: 'actus run', description: 'Build and run a program' },
-  { id: 'test', label: 'actus test', description: 'Run project tests' },
-  { id: 'fmt', label: 'actus fmt', description: 'Format Actus sources' },
-  { id: 'watch', label: 'actus watch', description: 'Run one watch cycle' },
-  { id: 'lock', label: 'actus lock', description: 'Validate the lockfile' },
+  { id: 'new', label: 'Initialize Project', description: 'Initialize this folder as an Actus project' },
+  { id: 'check', label: 'Check', description: 'Validate source' },
+  { id: 'build', label: 'Build', description: 'Build an artifact' },
+  { id: 'run', label: 'Run', description: 'Build and run a program' },
+  { id: 'test', label: 'Test', description: 'Run project tests' },
+  { id: 'fmt', label: 'Format', description: 'Format Actus sources' },
+  { id: 'watch', label: 'Watch', description: 'Run one watch cycle' },
+  { id: 'lock', label: 'Lock', description: 'Validate the lockfile' },
 ];
 
 export function commandEntries(): ActusCommandEntry[] {
   return COMMANDS.map(entry => ({ ...entry }));
 }
 
-export function commandArguments(id: ActusCommandId, sourcePath?: string, projectName?: string): string[] {
+export function commandArguments(id: ActusCommandId, sourcePath?: string): string[] {
   if (id === 'new') {
-    return projectName ? ['new', projectName] : ['new'];
+    return ['init'];
   }
   if (id === 'check' || id === 'build' || id === 'run') {
     return sourcePath ? [id, sourcePath] : [id];
   }
-  if (id === 'fmt') return ['fmt', '--check'];
+  if (id === 'fmt') return sourcePath ? ['fmt', sourcePath, '--check'] : ['fmt', '--check'];
   if (id === 'watch') return ['watch', '--once'];
   if (id === 'lock') return ['lock', '--check'];
   return [id];

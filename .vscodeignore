@@ -12,6 +12,7 @@ out/protocolContract.js
 out/documentSelector.js
 out/statusModel.js
 out/statusView.js
+out/commandView.js
 node_modules/**
 scripts/**
 .github/**

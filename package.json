@@ -62,12 +62,15 @@
     "views": {
       "actus": [
       {
-        "id": "actus.serverStatus",
-        "name": "Language Server"
+        "id": "actus.commands",
+        "name": "Actus Commands",
+        "type": "webview",
+        "icon": "images/actus.svg"
       },
       {
-        "id": "actus.commands",
-        "name": "Actus Commands"
+        "id": "actus.serverStatus",
+        "name": "Language Server",
+        "icon": "images/actus.svg"
       }
       ]
     },
@@ -82,18 +85,6 @@
       { "command": "actus.lock", "title": "Actus: Lock", "enablement": "actus.command.project.enabled" },
       { "command": "actus.executeCommand", "title": "Actus: Execute Command" }
     ],
-    "menus": {
-      "view/title": [
-        { "command": "actus.new", "when": "view == actus.commands", "group": "navigation@1" },
-        { "command": "actus.check", "when": "view == actus.commands", "group": "navigation@2" },
-        { "command": "actus.build", "when": "view == actus.commands", "group": "navigation@3" },
-        { "command": "actus.run", "when": "view == actus.commands", "group": "navigation@4" },
-        { "command": "actus.test", "when": "view == actus.commands", "group": "navigation@5" },
-        { "command": "actus.fmt", "when": "view == actus.commands", "group": "navigation@6" },
-        { "command": "actus.watch", "when": "view == actus.commands", "group": "navigation@7" },
-        { "command": "actus.lock", "when": "view == actus.commands", "group": "navigation@8" }
-      ]
-    },
     "configurationDefaults": {
       "[actus]": {
         "editor.semanticTokenColorCustomizations": {

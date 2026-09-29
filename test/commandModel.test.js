@@ -10,8 +10,9 @@ test('command registry exposes the supported Actus CLI surface', () => {
 });
 
 test('command arguments preserve the selected source and deterministic flags', () => {
+  assert.deepEqual(commandArguments('new'), ['init']);
   assert.deepEqual(commandArguments('check', '/workspace/main.act'), ['check', '/workspace/main.act']);
-  assert.deepEqual(commandArguments('fmt'), ['fmt', '--check']);
+  assert.deepEqual(commandArguments('fmt', '/workspace/main.act'), ['fmt', '/workspace/main.act', '--check']);
   assert.deepEqual(commandArguments('watch'), ['watch', '--once']);
   assert.deepEqual(commandArguments('lock'), ['lock', '--check']);
 });
