@@ -15,6 +15,8 @@ out/statusView.js
 out/commandView.js
 node_modules/**
 scripts/**
+postcss.config.js
+tailwind.config.js
 .github/**
 .vscode/**
 .gitignore

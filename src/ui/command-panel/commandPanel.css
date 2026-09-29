@@ -1,0 +1,65 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer components {
+  .actus-command-button {
+    @apply flex min-h-12 w-full flex-col items-start justify-center gap-0.5 rounded-md border px-2 py-1.5 text-left transition-colors;
+    border-color: var(--vscode-button-border, transparent);
+    background: var(
+      --vscode-button-secondaryBackground,
+      var(--vscode-editorWidget-background, var(--vscode-sideBarSectionHeader-background, var(--vscode-sideBar-background)))
+    );
+    color: var(--vscode-button-secondaryForeground, var(--vscode-foreground));
+  }
+
+  .actus-command-button:hover:not(:disabled) {
+    background: var(
+      --vscode-button-secondaryHoverBackground,
+      var(--vscode-list-hoverBackground, var(--vscode-sideBarSectionHeader-background))
+    );
+  }
+
+  .actus-command-button:disabled {
+    cursor: default;
+    opacity: 0.55;
+  }
+
+  .actus-command-icon {
+    display: none;
+    height: 18px;
+    width: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 2;
+  }
+}
+
+@media (max-width: 240px) {
+  body {
+    padding: 6px;
+  }
+
+  main {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .actus-command-button {
+    min-height: 36px;
+    align-items: center;
+    justify-content: center;
+    padding: 7px;
+    @apply cursor-pointer;
+  }
+
+  .actus-command-icon {
+    display: block;
+  }
+
+  .actus-command-label,
+  .actus-command-description {
+    display: none;
+  }
+}

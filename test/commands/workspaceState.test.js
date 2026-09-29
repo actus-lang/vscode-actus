@@ -4,7 +4,7 @@ const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
 
-const { detectWorkspaceKind, hasDefaultEntry } = require('../out/workspaceState.js');
+const { detectWorkspaceKind, hasDefaultEntry } = require('../../out/commands/workspaceState.js');
 
 test('workspace state distinguishes empty folders from Actus projects', async () => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'actus-extension-'));

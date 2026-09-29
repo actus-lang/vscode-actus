@@ -61,29 +61,64 @@
     },
     "views": {
       "actus": [
-      {
-        "id": "actus.commands",
-        "name": "Actus Commands",
-        "type": "webview",
-        "icon": "images/actus.svg"
-      },
-      {
-        "id": "actus.serverStatus",
-        "name": "Language Server",
-        "icon": "images/actus.svg"
-      }
+        {
+          "id": "actus.commands",
+          "name": "Actus Commands",
+          "type": "webview",
+          "icon": "images/actus.svg"
+        },
+        {
+          "id": "actus.serverStatus",
+          "name": "Language Server",
+          "icon": "images/actus.svg"
+        }
       ]
     },
     "commands": [
-      { "command": "actus.new", "title": "Actus: New", "enablement": "actus.command.new.enabled" },
-      { "command": "actus.check", "title": "Actus: Check", "enablement": "actus.command.project.enabled" },
-      { "command": "actus.build", "title": "Actus: Build", "enablement": "actus.command.project.enabled" },
-      { "command": "actus.run", "title": "Actus: Run", "enablement": "actus.command.project.enabled" },
-      { "command": "actus.test", "title": "Actus: Test", "enablement": "actus.command.project.enabled" },
-      { "command": "actus.fmt", "title": "Actus: Format", "enablement": "actus.command.project.enabled" },
-      { "command": "actus.watch", "title": "Actus: Watch", "enablement": "actus.command.project.enabled" },
-      { "command": "actus.lock", "title": "Actus: Lock", "enablement": "actus.command.project.enabled" },
-      { "command": "actus.executeCommand", "title": "Actus: Execute Command" }
+      {
+        "command": "actus.new",
+        "title": "Actus: New",
+        "enablement": "actus.command.new.enabled"
+      },
+      {
+        "command": "actus.check",
+        "title": "Actus: Check",
+        "enablement": "actus.command.project.enabled"
+      },
+      {
+        "command": "actus.build",
+        "title": "Actus: Build",
+        "enablement": "actus.command.project.enabled"
+      },
+      {
+        "command": "actus.run",
+        "title": "Actus: Run",
+        "enablement": "actus.command.project.enabled"
+      },
+      {
+        "command": "actus.test",
+        "title": "Actus: Test",
+        "enablement": "actus.command.project.enabled"
+      },
+      {
+        "command": "actus.fmt",
+        "title": "Actus: Format",
+        "enablement": "actus.command.project.enabled"
+      },
+      {
+        "command": "actus.watch",
+        "title": "Actus: Watch",
+        "enablement": "actus.command.project.enabled"
+      },
+      {
+        "command": "actus.lock",
+        "title": "Actus: Lock",
+        "enablement": "actus.command.project.enabled"
+      },
+      {
+        "command": "actus.executeCommand",
+        "title": "Actus: Execute Command"
+      }
     ],
     "configurationDefaults": {
       "[actus]": {
@@ -114,7 +149,8 @@
     }
   },
   "scripts": {
-    "build": "tsc -p ./ && node scripts/bundle-extension.cjs",
+    "build": "node scripts/clean-build.cjs && tsc -p ./ && npm run build:styles && node scripts/bundle-extension.cjs",
+    "build:styles": "tailwindcss -i ./src/ui/command-panel/commandPanel.css -o ./out/ui/command-panel/commandPanel.css --minify",
     "compile": "tsc -p ./",
     "check": "tsc -p ./ --noEmit",
     "test": "npm run build && node --test test",
@@ -128,7 +164,10 @@
     "@types/node": "^20.17.0",
     "@types/vscode": "^1.85.0",
     "@vscode/vsce": "^4.0.0",
+    "autoprefixer": "^10.6.1",
     "esbuild": "^0.28.2",
+    "postcss": "^8.5.28",
+    "tailwindcss": "^3.4.19",
     "typescript": "^5.6.0"
   }
 }

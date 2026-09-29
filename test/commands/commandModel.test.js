@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 
-const { commandArguments, commandEntries } = require('../out/commandModel.js');
+const { commandArguments, commandEntries } = require('../../out/commands/commandModel.js');
 
 test('command registry exposes the supported Actus CLI surface', () => {
   assert.deepEqual(commandEntries().map(entry => entry.id), [

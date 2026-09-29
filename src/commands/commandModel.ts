@@ -19,7 +19,7 @@ export function commandContributionId(id: ActusCommandId): string {
 }
 
 const COMMANDS: ActusCommandEntry[] = [
-  { id: 'new', label: 'Initialize Project', description: 'Initialize this folder as an Actus project' },
+  { id: 'new', label: 'Init', description: 'Create project here' },
   { id: 'check', label: 'Check', description: 'Validate source' },
   { id: 'build', label: 'Build', description: 'Build an artifact' },
   { id: 'run', label: 'Run', description: 'Build and run a program' },

@@ -7,26 +7,33 @@ import {
 } from 'vscode-languageclient/node';
 
 import { resolveActusCommand } from './actusCommand';
-import { ActusCommandId, commandArguments, commandContributionId, commandEntries } from './commandModel';
-import { ActusCommandPanel } from './commandPanel';
+import { ActusCommandId, commandArguments, commandContributionId, commandEntries } from './commands/commandModel';
+import { ActusCommandPanel } from './commands/commandPanel';
 import { actusDocumentSelector } from './documentSelector';
 import { ActusExtensionConfiguration, readActusConfiguration } from './extensionConfiguration';
 import { SerialOperationQueue } from './lifecycleQueue';
 import { initializationOptions } from './protocolContract';
 import { ActusStatusView } from './statusView';
-import { detectWorkspaceKind, hasDefaultEntry } from './workspaceState';
+import { runActusCommand } from './commands/commandExecution';
+import { detectWorkspaceKind, hasDefaultEntry } from './commands/workspaceState';
 
 let client: LanguageClient | undefined;
 const lifecycle = new SerialOperationQueue();
 
 export function activate(context: vscode.ExtensionContext): void {
   const output = vscode.window.createOutputChannel('Actus Language Server');
+  const diagnostics = vscode.languages.createDiagnosticCollection('actus');
   const statusView = new ActusStatusView();
-  const commandPanel = new ActusCommandPanel(async id => {
-    await executeActusCommand(id, context, output);
-    await refreshCommandContext(commandPanel);
+  const commandPanel = new ActusCommandPanel(context.extensionUri, async id => {
+    commandPanel.setBusy(id);
+    try {
+      await executeActusCommand(id, context, output, diagnostics);
+    } finally {
+      commandPanel.setBusy(undefined);
+      await refreshCommandContext(commandPanel);
+    }
   });
-  context.subscriptions.push(statusView, vscode.window.createTreeView('actus.serverStatus', {
+  context.subscriptions.push(diagnostics, statusView, vscode.window.createTreeView('actus.serverStatus', {
     treeDataProvider: statusView,
     showCollapseAll: false,
   }));
@@ -34,14 +41,19 @@ export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(output);
   context.subscriptions.push(vscode.commands.registerCommand(
     'actus.executeCommand',
-    (id: ActusCommandId) => executeActusCommand(id, context, output),
+    (id: ActusCommandId) => executeActusCommand(id, context, output, diagnostics),
   ));
   for (const entry of commandEntries()) {
     context.subscriptions.push(vscode.commands.registerCommand(
       commandContributionId(entry.id),
       async () => {
-        await executeActusCommand(entry.id, context, output);
-        await refreshCommandContext(commandPanel);
+        commandPanel.setBusy(entry.id);
+        try {
+          await executeActusCommand(entry.id, context, output, diagnostics);
+        } finally {
+          commandPanel.setBusy(undefined);
+          await refreshCommandContext(commandPanel);
+        }
       },
     ));
   }
@@ -93,6 +105,7 @@ async function executeActusCommand(
   id: ActusCommandId,
   context: vscode.ExtensionContext,
   output: vscode.OutputChannel,
+  diagnostics: vscode.DiagnosticCollection,
 ): Promise<void> {
   if (!vscode.workspace.isTrusted) {
     void vscode.window.showWarningMessage('Actus commands require a trusted workspace.');
@@ -120,30 +133,37 @@ async function executeActusCommand(
     platform: process.platform,
   });
   const args = commandArguments(id, sourcePath);
+  diagnostics.clear();
   output.show(true);
-  output.appendLine(`$ ${command} ${args.join(' ')}`);
-  await runActusProcess(command, args, configuration.workspaceFolder?.uri.fsPath, output);
-}
-
-function runActusProcess(
-  command: string,
-  args: string[],
-  cwd: string | undefined,
-  output: vscode.OutputChannel,
-): Promise<void> {
-  return new Promise(resolve => {
-    const child = spawn(command, args, { cwd, shell: false, stdio: ['ignore', 'pipe', 'pipe'] });
-    child.stdout?.on('data', data => output.append(data.toString()));
-    child.stderr?.on('data', data => output.append(data.toString()));
-    child.on('error', error => {
-      output.appendLine(`actus command failed to start: ${error.message}`);
-      resolve();
-    });
-    child.on('close', code => {
-      output.appendLine(`actus command exited with status ${code ?? 'unknown'}`);
-      resolve();
-    });
+  output.appendLine(`\n$ ${command} ${args.join(' ')}`);
+  const result = await runActusCommand({
+    command,
+    args,
+    cwd: configuration.workspaceFolder?.uri.fsPath,
+    onOutput: (_, chunk) => output.append(chunk),
   });
+  const grouped = new Map<string, vscode.Diagnostic[]>();
+  for (const diagnostic of result.diagnostics) {
+    const line = Math.max(0, diagnostic.line - 1);
+    const column = Math.max(0, diagnostic.column - 1);
+    const range = new vscode.Range(line, column, line, column + 1);
+    const entries = grouped.get(diagnostic.filePath) ?? [];
+    entries.push(new vscode.Diagnostic(
+      range,
+      `${diagnostic.code}: ${diagnostic.message}`,
+      vscode.DiagnosticSeverity.Error,
+    ));
+    grouped.set(diagnostic.filePath, entries);
+  }
+  for (const [filePath, entries] of grouped) {
+    diagnostics.set(vscode.Uri.file(filePath), entries);
+  }
+  output.appendLine(`actus command exited with status ${result.exitCode ?? 'unknown'} (${result.durationMs} ms)`);
+  if (result.exitCode === 0) {
+    void vscode.window.showInformationMessage(`Actus ${id} completed successfully.`);
+  } else {
+    void vscode.window.showErrorMessage(`Actus ${id} failed. See Problems and Actus output.`);
+  }
 }
 
 export function deactivate(): Thenable<void> {
