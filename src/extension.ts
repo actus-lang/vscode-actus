@@ -9,6 +9,7 @@ import {
 import { resolveActusCommand } from './actusCommand';
 import { ActusCommandId, commandArguments, commandContributionId, commandEntries } from './commands/commandModel';
 import { ActusCommandPanel } from './commands/commandPanel';
+import type { ActusCommandResult } from './commands/commandExecution';
 import { actusDocumentSelector } from './documentSelector';
 import { ActusExtensionConfiguration, readActusConfiguration } from './extensionConfiguration';
 import { SerialOperationQueue } from './lifecycleQueue';
@@ -16,6 +17,7 @@ import { initializationOptions } from './protocolContract';
 import { ActusStatusView } from './statusView';
 import { runActusCommand } from './commands/commandExecution';
 import { detectWorkspaceKind, hasDefaultEntry } from './commands/workspaceState';
+import { ActusCommandFeedback } from './ui/editor-feedback/commandFeedback';
 
 let client: LanguageClient | undefined;
 const lifecycle = new SerialOperationQueue();
@@ -24,16 +26,17 @@ export function activate(context: vscode.ExtensionContext): void {
   const output = vscode.window.createOutputChannel('Actus Language Server');
   const diagnostics = vscode.languages.createDiagnosticCollection('actus');
   const statusView = new ActusStatusView();
+  const commandFeedback = new ActusCommandFeedback();
   const commandPanel = new ActusCommandPanel(context.extensionUri, async id => {
     commandPanel.setBusy(id);
     try {
-      await executeActusCommand(id, context, output, diagnostics);
+      await executeActusCommand(id, context, output, diagnostics, commandFeedback);
     } finally {
       commandPanel.setBusy(undefined);
       await refreshCommandContext(commandPanel);
     }
   });
-  context.subscriptions.push(diagnostics, statusView, vscode.window.createTreeView('actus.serverStatus', {
+  context.subscriptions.push(diagnostics, statusView, commandFeedback, vscode.window.createTreeView('actus.serverStatus', {
     treeDataProvider: statusView,
     showCollapseAll: false,
   }));
@@ -41,7 +44,7 @@ export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(output);
   context.subscriptions.push(vscode.commands.registerCommand(
     'actus.executeCommand',
-    (id: ActusCommandId) => executeActusCommand(id, context, output, diagnostics),
+    (id: ActusCommandId) => executeActusCommand(id, context, output, diagnostics, commandFeedback),
   ));
   for (const entry of commandEntries()) {
     context.subscriptions.push(vscode.commands.registerCommand(
@@ -49,7 +52,7 @@ export function activate(context: vscode.ExtensionContext): void {
       async () => {
         commandPanel.setBusy(entry.id);
         try {
-          await executeActusCommand(entry.id, context, output, diagnostics);
+          await executeActusCommand(entry.id, context, output, diagnostics, commandFeedback);
         } finally {
           commandPanel.setBusy(undefined);
           await refreshCommandContext(commandPanel);
@@ -106,16 +109,17 @@ async function executeActusCommand(
   context: vscode.ExtensionContext,
   output: vscode.OutputChannel,
   diagnostics: vscode.DiagnosticCollection,
-): Promise<void> {
+  feedback: ActusCommandFeedback,
+): Promise<ActusCommandResult | undefined> {
   if (!vscode.workspace.isTrusted) {
     void vscode.window.showWarningMessage('Actus commands require a trusted workspace.');
-    return;
+    return undefined;
   }
   const configuration = readActusConfiguration();
   const workspaceKind = await detectWorkspaceKind(configuration.workspaceFolder?.uri.fsPath);
   if ((id === 'new' && workspaceKind !== 'empty') || (id !== 'new' && workspaceKind !== 'project')) {
     void vscode.window.showInformationMessage('This Actus command is unavailable in the current workspace.');
-    return;
+    return undefined;
   }
   const activeDocument = vscode.window.activeTextEditor?.document;
   const sourcePath = activeDocument?.languageId === 'actus' && activeDocument.uri.scheme === 'file'
@@ -123,7 +127,7 @@ async function executeActusCommand(
     : undefined;
   if ((id === 'check' || id === 'build' || id === 'run') && !sourcePath && !hasDefaultEntry(configuration.workspaceFolder?.uri.fsPath)) {
     void vscode.window.showInformationMessage('Open an Actus source file or create src/main.act before running this command.');
-    return;
+    return undefined;
   }
   const command = resolveActusCommand({
     configuredPath: configuration.compilerPath,
@@ -160,10 +164,13 @@ async function executeActusCommand(
   }
   output.appendLine(`actus command exited with status ${result.exitCode ?? 'unknown'} (${result.durationMs} ms)`);
   if (result.exitCode === 0) {
-    void vscode.window.showInformationMessage(`Actus ${id} completed successfully.`);
+    feedback.show(vscode.window.activeTextEditor, `✓ Actus ${id} succeeded`);
+  } else if (id === 'fmt-check') {
+    feedback.show(vscode.window.activeTextEditor, '⚠ Actus formatting differs');
   } else {
-    void vscode.window.showErrorMessage(`Actus ${id} failed. See Problems and Actus output.`);
+    feedback.show(vscode.window.activeTextEditor, `✕ Actus ${id} failed`);
   }
+  return result;
 }
 
 export function deactivate(): Thenable<void> {

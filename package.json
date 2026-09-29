@@ -106,6 +106,11 @@
         "enablement": "actus.command.project.enabled"
       },
       {
+        "command": "actus.fmt-check",
+        "title": "Actus: Format Check",
+        "enablement": "actus.command.project.enabled"
+      },
+      {
         "command": "actus.watch",
         "title": "Actus: Watch",
         "enablement": "actus.command.project.enabled"
