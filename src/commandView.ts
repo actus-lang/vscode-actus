@@ -1,30 +1,41 @@
 import * as vscode from 'vscode';
 
-import { ActusCommandEntry, commandEntries } from './commandModel';
+import { ActusCommandEntry, ActusCommandId, commandEntries, commandContributionId } from './commandModel';
 
 class CommandTreeItem extends vscode.TreeItem {
-  constructor(entry: ActusCommandEntry) {
+  constructor(entry: ActusCommandEntry, enabled: boolean) {
     super(entry.label, vscode.TreeItemCollapsibleState.None);
-    this.description = entry.description;
+    this.description = enabled ? entry.description : 'Unavailable in this workspace';
     this.contextValue = 'actus.command';
-    this.command = {
-      command: 'actus.executeCommand',
-      title: entry.label,
-      arguments: [entry.id],
-    };
+    if (enabled) {
+      this.command = {
+        command: commandContributionId(entry.id),
+        title: entry.label,
+      };
+    }
   }
 }
 
 export class ActusCommandView implements vscode.TreeDataProvider<CommandTreeItem> {
-  readonly onDidChangeTreeData = undefined;
+  private readonly changed = new vscode.EventEmitter<void>();
+  private enabled = new Set<ActusCommandId>();
+
+  readonly onDidChangeTreeData = this.changed.event;
 
   getTreeItem(item: CommandTreeItem): vscode.TreeItem {
     return item;
   }
 
   getChildren(): CommandTreeItem[] {
-    return commandEntries().map(entry => new CommandTreeItem(entry));
+    return commandEntries().map(entry => new CommandTreeItem(entry, this.enabled.has(entry.id)));
   }
 
-  dispose(): void {}
+  setEnabled(ids: ActusCommandId[]): void {
+    this.enabled = new Set(ids);
+    this.changed.fire();
+  }
+
+  dispose(): void {
+    this.changed.dispose();
+  }
 }

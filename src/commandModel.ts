@@ -14,6 +14,10 @@ export interface ActusCommandEntry {
   description: string;
 }
 
+export function commandContributionId(id: ActusCommandId): string {
+  return `actus.${id}`;
+}
+
 const COMMANDS: ActusCommandEntry[] = [
   { id: 'new', label: 'actus new', description: 'Create a project' },
   { id: 'check', label: 'actus check', description: 'Validate source' },

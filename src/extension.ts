@@ -7,13 +7,14 @@ import {
 } from 'vscode-languageclient/node';
 
 import { resolveActusCommand } from './actusCommand';
-import { ActusCommandId, commandArguments } from './commandModel';
+import { ActusCommandId, commandArguments, commandContributionId, commandEntries } from './commandModel';
 import { ActusCommandView } from './commandView';
 import { actusDocumentSelector } from './documentSelector';
 import { ActusExtensionConfiguration, readActusConfiguration } from './extensionConfiguration';
 import { SerialOperationQueue } from './lifecycleQueue';
 import { initializationOptions } from './protocolContract';
 import { ActusStatusView } from './statusView';
+import { detectWorkspaceKind } from './workspaceState';
 
 let client: LanguageClient | undefined;
 const lifecycle = new SerialOperationQueue();
@@ -31,10 +32,18 @@ export function activate(context: vscode.ExtensionContext): void {
     showCollapseAll: false,
   }));
   context.subscriptions.push(output);
+  commandView.setEnabled([]);
   context.subscriptions.push(vscode.commands.registerCommand(
     'actus.executeCommand',
     (id: ActusCommandId) => executeActusCommand(id, context, output),
   ));
+  for (const entry of commandEntries()) {
+    context.subscriptions.push(vscode.commands.registerCommand(
+      commandContributionId(entry.id),
+      () => executeActusCommand(entry.id, context, output),
+    ));
+  }
+  const refreshWorkspace = () => refreshCommandContext(commandView);
   context.subscriptions.push(
     vscode.workspace.onDidChangeConfiguration(event => {
       if (event.affectsConfiguration('actus')) {
@@ -46,8 +55,14 @@ export function activate(context: vscode.ExtensionContext): void {
     }),
     vscode.workspace.onDidGrantWorkspaceTrust(() => {
       queueRestart(context, output, statusView, 'workspace trust changed');
+      void refreshWorkspace();
     }),
+    vscode.workspace.onDidCreateFiles(refreshWorkspace),
+    vscode.workspace.onDidDeleteFiles(refreshWorkspace),
+    vscode.workspace.onDidRenameFiles(refreshWorkspace),
+    vscode.window.onDidChangeActiveTextEditor(refreshWorkspace),
   );
+  void refreshWorkspace();
   statusView.setSnapshot({
     state: 'starting',
     compilerPath: 'actus',
@@ -55,6 +70,18 @@ export function activate(context: vscode.ExtensionContext): void {
     detail: 'Preparing language server',
   });
   lifecycle.enqueue(() => startClient(context, output, statusView));
+}
+
+async function refreshCommandContext(commandView: ActusCommandView): Promise<void> {
+  const root = readActusConfiguration().workspaceFolder?.uri.fsPath;
+  const kind = await detectWorkspaceKind(root);
+  const trusted = vscode.workspace.isTrusted;
+  const project = trusted && kind === 'project';
+  const empty = trusted && kind === 'empty';
+  await vscode.commands.executeCommand('setContext', 'actus.workspace.kind', kind);
+  await vscode.commands.executeCommand('setContext', 'actus.command.new.enabled', empty);
+  await vscode.commands.executeCommand('setContext', 'actus.command.project.enabled', project);
+  commandView.setEnabled(empty ? ['new'] : project ? commandEntries().map(entry => entry.id).filter(id => id !== 'new') : []);
 }
 
 async function executeActusCommand(

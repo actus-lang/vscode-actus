@@ -71,6 +71,29 @@
       }
       ]
     },
+    "commands": [
+      { "command": "actus.new", "title": "Actus: New", "enablement": "actus.command.new.enabled" },
+      { "command": "actus.check", "title": "Actus: Check", "enablement": "actus.command.project.enabled" },
+      { "command": "actus.build", "title": "Actus: Build", "enablement": "actus.command.project.enabled" },
+      { "command": "actus.run", "title": "Actus: Run", "enablement": "actus.command.project.enabled" },
+      { "command": "actus.test", "title": "Actus: Test", "enablement": "actus.command.project.enabled" },
+      { "command": "actus.fmt", "title": "Actus: Format", "enablement": "actus.command.project.enabled" },
+      { "command": "actus.watch", "title": "Actus: Watch", "enablement": "actus.command.project.enabled" },
+      { "command": "actus.lock", "title": "Actus: Lock", "enablement": "actus.command.project.enabled" },
+      { "command": "actus.executeCommand", "title": "Actus: Execute Command" }
+    ],
+    "menus": {
+      "view/title": [
+        { "command": "actus.new", "when": "view == actus.commands", "group": "navigation@1" },
+        { "command": "actus.check", "when": "view == actus.commands", "group": "navigation@2" },
+        { "command": "actus.build", "when": "view == actus.commands", "group": "navigation@3" },
+        { "command": "actus.run", "when": "view == actus.commands", "group": "navigation@4" },
+        { "command": "actus.test", "when": "view == actus.commands", "group": "navigation@5" },
+        { "command": "actus.fmt", "when": "view == actus.commands", "group": "navigation@6" },
+        { "command": "actus.watch", "when": "view == actus.commands", "group": "navigation@7" },
+        { "command": "actus.lock", "when": "view == actus.commands", "group": "navigation@8" }
+      ]
+    },
     "configurationDefaults": {
       "[actus]": {
         "editor.semanticTokenColorCustomizations": {
