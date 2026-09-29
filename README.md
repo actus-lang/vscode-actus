@@ -27,6 +27,18 @@ npm install
 npm run build
 ```
 
+Create a release VSIX with the complete validation and packaging pipeline:
+
+```sh
+npm run package
+```
+
+The package command runs the TypeScript check and production build before
+`vsce` creates the VSIX. The package filter includes only the bundled compiled
+extension, language assets, metadata, documentation, and icons; source files,
+development configuration, dependency trees, and repository automation files
+are excluded from the archive.
+
 Open this directory in VS Code and press `F5` to launch an Extension
 Development Host.
 

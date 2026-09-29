@@ -1,6 +1,4 @@
 import { spawn } from 'node:child_process';
-import * as fs from 'node:fs';
-import * as path from 'node:path';
 import * as vscode from 'vscode';
 import {
   LanguageClient,
@@ -8,20 +6,25 @@ import {
   ServerOptions,
 } from 'vscode-languageclient/node';
 
+import { resolveActusCommand } from './actusCommand';
+import { readActusConfiguration } from './extensionConfiguration';
+
 let client: LanguageClient | undefined;
 
 export function activate(context: vscode.ExtensionContext): void {
-  const configuredPath = vscode.workspace
-    .getConfiguration('actus')
-    .get<string>('lsp.path', 'actus');
-  const command = resolveActusCommand(configuredPath, context);
-  const workspaceRoot = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
-  const target = vscode.workspace.getConfiguration('actus').get<string>('target', 'host');
+  const configuration = readActusConfiguration();
+  const command = resolveActusCommand({
+    configuredPath: configuration.compilerPath,
+    workspaceRoot: configuration.workspaceFolder?.uri.fsPath,
+    extensionPath: context.extensionPath,
+    homeDirectory: process.env.HOME ?? process.env.USERPROFILE,
+    platform: process.platform,
+  });
   const output = vscode.window.createOutputChannel('Actus Language Server');
   context.subscriptions.push(output);
   const serverOptions: ServerOptions = async () => {
     const child = spawn(command, ['lsp'], {
-      cwd: workspaceRoot,
+      cwd: configuration.workspaceFolder?.uri.fsPath,
       stdio: ['pipe', 'pipe', 'pipe'],
     });
     child.stderr?.on('data', data => output.appendLine(data.toString().trimEnd()));
@@ -32,7 +35,8 @@ export function activate(context: vscode.ExtensionContext): void {
   };
   const clientOptions: LanguageClientOptions = {
     documentSelector: [{ scheme: 'file', language: 'actus' }],
-    initializationOptions: { target },
+    initializationOptions: { target: configuration.target },
+    workspaceFolder: configuration.workspaceFolder,
     outputChannelName: 'Actus Language Server',
     synchronize: {
       configurationSection: 'actus',
@@ -45,26 +49,4 @@ export function activate(context: vscode.ExtensionContext): void {
 
 export function deactivate(): Thenable<void> | undefined {
   return client?.stop();
-}
-
-function resolveActusCommand(configuredPath: string, context: vscode.ExtensionContext): string {
-  if (configuredPath !== 'actus') {
-    return configuredPath;
-  }
-  const workspaceRoot = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
-  const candidates = [
-    workspaceRoot && path.join(workspaceRoot, 'target', 'debug', executableName()),
-    path.join(context.extensionPath, '..', 'actus', 'target', 'debug', executableName()),
-    cargoInstalledExecutable(),
-  ].filter((candidate): candidate is string => Boolean(candidate));
-  return candidates.find(candidate => fs.existsSync(candidate)) ?? configuredPath;
-}
-
-function cargoInstalledExecutable(): string | undefined {
-  const home = process.env.HOME ?? process.env.USERPROFILE;
-  return home && path.join(home, '.cargo', 'bin', executableName());
-}
-
-function executableName(): string {
-  return process.platform === 'win32' ? 'actus.exe' : 'actus';
 }
