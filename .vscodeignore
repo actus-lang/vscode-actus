@@ -10,6 +10,8 @@ out/extensionConfiguration.js
 out/lifecycleQueue.js
 out/protocolContract.js
 out/documentSelector.js
+out/statusModel.js
+out/statusView.js
 node_modules/**
 scripts/**
 .github/**

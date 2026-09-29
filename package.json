@@ -50,6 +50,23 @@
         "path": "./syntaxes/actus.tmLanguage.json"
       }
     ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "actus",
+          "title": "Actus",
+          "icon": "images/actus.svg"
+        }
+      ]
+    },
+    "views": {
+      "actus": [
+      {
+        "id": "actus.serverStatus",
+        "name": "Language Server"
+      }
+      ]
+    },
     "configurationDefaults": {
       "[actus]": {
         "editor.semanticTokenColorCustomizations": {
