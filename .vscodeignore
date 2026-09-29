@@ -7,6 +7,9 @@ package-lock.json
 **/*.map
 out/actusCommand.js
 out/extensionConfiguration.js
+out/lifecycleQueue.js
+out/protocolContract.js
+out/documentSelector.js
 node_modules/**
 scripts/**
 .github/**
