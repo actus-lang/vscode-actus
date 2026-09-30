@@ -18,6 +18,7 @@ import { ActusStatusView } from './statusView';
 import { runActusCommand } from './commands/commandExecution';
 import { detectWorkspaceKind, hasDefaultEntry } from './commands/workspaceState';
 import { ActusCommandFeedback } from './ui/editor-feedback/commandFeedback';
+import { validateLanguageServerContract } from './compatibility/packageContract';
 
 let client: LanguageClient | undefined;
 const lifecycle = new SerialOperationQueue();
@@ -216,6 +217,21 @@ async function startClient(
   client = nextClient;
   try {
     await nextClient.start();
+    const compatibilityError = validateLanguageServerContract(nextClient.initializeResult);
+    if (compatibilityError) {
+      await nextClient.stop();
+      if (client === nextClient) {
+        client = undefined;
+      }
+      statusView.setSnapshot({
+        state: 'unavailable',
+        compilerPath: configuration.compilerPath,
+        target: configuration.target,
+        detail: compatibilityError,
+      });
+      output.appendLine(`Actus language server compatibility check failed: ${compatibilityError}`);
+      return;
+    }
     statusView.setSnapshot({
       state: 'ready',
       compilerPath: configuration.compilerPath,
@@ -269,7 +285,7 @@ function createClient(
   };
   const clientOptions: LanguageClientOptions = {
     documentSelector: actusDocumentSelector(),
-    initializationOptions: initializationOptions(configuration.target),
+    initializationOptions: initializationOptions(configuration.target, configuration.profile, configuration.features),
     workspaceFolder: configuration.workspaceFolder,
     outputChannelName: 'Actus Language Server',
     synchronize: { configurationSection: 'actus' },

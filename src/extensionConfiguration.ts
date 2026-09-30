@@ -3,6 +3,8 @@ import * as vscode from 'vscode';
 export interface ActusExtensionConfiguration {
   compilerPath: string;
   target: string;
+  profile: string;
+  features: string[];
   workspaceFolder?: vscode.WorkspaceFolder;
 }
 
@@ -12,6 +14,8 @@ export function readActusConfiguration(): ActusExtensionConfiguration {
   return {
     compilerPath: configuration.get<string>('lsp.path', 'actus'),
     target: configuration.get<string>('target', 'host'),
+    profile: configuration.get<string>('profile', 'debug'),
+    features: configuration.get<string[]>('features', []),
     workspaceFolder,
   };
 }

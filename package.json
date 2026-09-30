@@ -149,6 +149,23 @@
           "type": "string",
           "default": "host",
           "description": "Target triple used by the Actus language server for target filtering and inactive-code highlighting."
+        },
+        "actus.profile": {
+          "type": "string",
+          "enum": [
+            "debug",
+            "release"
+          ],
+          "default": "debug",
+          "description": "Actus build profile used for compiler-backed workspace features."
+        },
+        "actus.features": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Actus feature capabilities forwarded to the compiler-backed language server."
         }
       }
     }
