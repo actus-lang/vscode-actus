@@ -176,7 +176,7 @@
     "compile": "tsc -p ./",
     "check": "tsc -p ./ --noEmit",
     "hygiene": "node scripts/check-hygiene.cjs",
-    "test": "npm run build && node --test test",
+    "test": "npm run build && node scripts/run-tests.cjs",
     "verify": "npm run hygiene && npm run check && npm test",
     "prepackage": "npm run verify",
     "package": "vsce package --no-dependencies"
