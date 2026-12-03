@@ -37,13 +37,13 @@
 
 ## Phase 2 — Automatic Actus Toolchain Installer & Manager
 
-- [ ] Implement compiler discovery chain:
+- [x] Implement compiler discovery chain:
   1. Explicit `actus.lsp.path` setting (if user customized it)
   2. Workspace local debug build (developer workflow)
   3. System `PATH` (`actus` / `actus.exe`)
   4. Standard Actus home (`~/.actus/current/bin/actus` or `%LOCALAPPDATA%\Actus\current\bin\actus.exe`)
   5. Extension-managed toolchain in `context.globalStorageUri`
-- [ ] Implement automatic Actus toolchain installer (compatible with official `https://actus-lang.org/install.sh` & `https://actus-lang.org/install.ps1` layout and `https://github.com/actus-lang/actus` releases):
+- [x] Implement automatic Actus toolchain installer (compatible with official `https://actus-lang.org/install.sh` & `https://actus-lang.org/install.ps1` layout and `https://github.com/actus-lang/actus` releases):
   - Resolve latest release tag from `/releases/latest` (or pinned version from settings).
   - Map platform/arch to official archives:
     - Linux x86-64: `actus-<ver>-x86_64-unknown-linux-gnu.tar.xz`
@@ -52,14 +52,15 @@
   - Download `SHA256SUMS` and verify archive SHA-256 checksum before extraction.
   - Atomic staging (`toolchains/<name>` + `current` link) + smoke check (`actus --version`) before activating installed toolchain, matching the official `actus-lang.org` installer layout so CLI and VS Code share the same toolchain cleanly.
   - Show VS Code progress notification with cancellation support (plus fallback manual instructions for `actus-lang.org/install.sh` and `actus-lang.org/install.ps1`).
-- [ ] Inject managed toolchain `bin` directory into VS Code integrated terminals via `context.environmentVariableCollection`.
-- [ ] Add settings & commands:
+- [x] Inject managed toolchain `bin` directory into VS Code integrated terminals via `context.environmentVariableCollection`.
+- [x] Add settings & commands:
   - `actus.toolchain.autoDownload` (`auto` | `prompt` | `off`)
   - `actus.toolchain.version` (`latest` or explicit semver)
+  - `actus.toolchain.addToTerminalPath` (`boolean`)
   - `Actus: Install / Update Toolchain`
   - `Actus: Check Toolchain Version`
   - Non-intrusive update notification when a newer Actus release is available.
-- [ ] Unit tests for platform mapping, `SHA256SUMS` parsing/verification, discovery precedence, and staging/rollback logic.
+- [x] Unit tests for platform mapping, `SHA256SUMS` parsing/verification, discovery precedence, and atomic staging/rollback logic.
 
 ---
 
@@ -148,4 +149,5 @@
 | Date | Phase | Summary | Commit / Ref |
 | --- | --- | --- | --- |
 | 2026-12-03 | Phase 0 | Verified & fast-forward merged `feat/phase-17-workspace-integration` into `main` (15/15 tests passing); audited `actus` compiler; created `ROADMAP.md`. | `4a0dc54` + `ROADMAP.md` |
-| 2026-12-03 | Phase 1 | Hardened `.vscodeignore` (VSIX down to 9 exact files), added `.editorconfig`, strict `tsconfig.json` flags, `scripts/check-hygiene.cjs`, and `.github/workflows/ci.yml` + `release.yml`. | Phase 1 |
+| 2026-12-03 | Phase 1 | Hardened `.vscodeignore` (VSIX down to 9 exact files), added `.editorconfig`, strict `tsconfig.json` flags, `scripts/check-hygiene.cjs`, and `.github/workflows/ci.yml` + `release.yml`. | `f198783` |
+| 2026-12-03 | Phase 2 | Implemented automatic Actus toolchain installer (`src/toolchain/`), SHA-256 verification, atomic `current` activation, terminal PATH injection, settings/commands, and 11 new unit tests (26/26 passing). | `feat/phase-2-toolchain-installer` |

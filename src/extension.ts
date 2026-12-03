@@ -19,6 +19,12 @@ import { runActusCommand } from './commands/commandExecution';
 import { detectWorkspaceKind, hasDefaultEntry } from './commands/workspaceState';
 import { ActusCommandFeedback } from './ui/editor-feedback/commandFeedback';
 import { validateLanguageServerContract } from './compatibility/packageContract';
+import {
+  buildResolutionContext,
+  checkActusToolchainVersion,
+  ensureActusToolchain,
+  runGuidedToolchainInstall,
+} from './toolchain/toolchainManager';
 
 let client: LanguageClient | undefined;
 const lifecycle = new SerialOperationQueue();
@@ -47,6 +53,19 @@ export function activate(context: vscode.ExtensionContext): void {
     'actus.executeCommand',
     (id: ActusCommandId) => executeActusCommand(id, context, output, diagnostics, commandFeedback),
   ));
+  context.subscriptions.push(
+    vscode.commands.registerCommand('actus.installToolchain', async () => {
+      const installed = await runGuidedToolchainInstall(context, readActusConfiguration(), output);
+      if (installed) {
+        queueRestart(context, output, statusView, 'toolchain installed or updated');
+      }
+    }),
+    vscode.commands.registerCommand('actus.checkToolchainVersion', () =>
+      checkActusToolchainVersion(context, readActusConfiguration(), output, () => {
+        queueRestart(context, output, statusView, 'toolchain updated');
+      }),
+    ),
+  );
   for (const entry of commandEntries()) {
     context.subscriptions.push(vscode.commands.registerCommand(
       commandContributionId(entry.id),
@@ -130,13 +149,7 @@ async function executeActusCommand(
     void vscode.window.showInformationMessage('Open an Actus source file or create src/main.act before running this command.');
     return undefined;
   }
-  const command = resolveActusCommand({
-    configuredPath: configuration.compilerPath,
-    workspaceRoot: configuration.workspaceFolder?.uri.fsPath,
-    extensionPath: context.extensionPath,
-    homeDirectory: process.env.HOME ?? process.env.USERPROFILE,
-    platform: process.platform,
-  });
+  const command = resolveActusCommand(buildResolutionContext(context, configuration));
   const args = commandArguments(id, sourcePath);
   diagnostics.clear();
   output.show(true);
@@ -211,9 +224,25 @@ async function startClient(
     state: 'starting',
     compilerPath: configuration.compilerPath,
     target: configuration.target,
+    detail: 'Resolving Actus toolchain',
+  });
+  const toolchain = await ensureActusToolchain(context, configuration, output);
+  if (!toolchain.available) {
+    statusView.setSnapshot({
+      state: 'unavailable',
+      compilerPath: toolchain.command,
+      target: configuration.target,
+      detail: 'Actus compiler not found — run "Actus: Install / Update Toolchain"',
+    });
+    return;
+  }
+  statusView.setSnapshot({
+    state: 'starting',
+    compilerPath: toolchain.command,
+    target: configuration.target,
     detail: 'Starting compiler-backed server',
   });
-  const nextClient = createClient(context, configuration, output);
+  const nextClient = createClient(toolchain.command, configuration, output);
   client = nextClient;
   try {
     await nextClient.start();
@@ -225,7 +254,7 @@ async function startClient(
       }
       statusView.setSnapshot({
         state: 'unavailable',
-        compilerPath: configuration.compilerPath,
+        compilerPath: toolchain.command,
         target: configuration.target,
         detail: compatibilityError,
       });
@@ -234,7 +263,7 @@ async function startClient(
     }
     statusView.setSnapshot({
       state: 'ready',
-      compilerPath: configuration.compilerPath,
+      compilerPath: toolchain.command,
       target: configuration.target,
       detail: 'Compiler-backed features are available',
     });
@@ -244,7 +273,7 @@ async function startClient(
     }
     statusView.setSnapshot({
       state: 'unavailable',
-      compilerPath: configuration.compilerPath,
+      compilerPath: toolchain.command,
       target: configuration.target,
       detail: `Server start failed: ${String(error)}`,
     });
@@ -261,17 +290,10 @@ async function stopClient(): Promise<void> {
 }
 
 function createClient(
-  context: vscode.ExtensionContext,
+  command: string,
   configuration: ActusExtensionConfiguration,
   output: vscode.OutputChannel,
 ): LanguageClient {
-  const command = resolveActusCommand({
-    configuredPath: configuration.compilerPath,
-    workspaceRoot: configuration.workspaceFolder?.uri.fsPath,
-    extensionPath: context.extensionPath,
-    homeDirectory: process.env.HOME ?? process.env.USERPROFILE,
-    platform: process.platform,
-  });
   const serverOptions: ServerOptions = async () => {
     const child = spawn(command, ['lsp'], {
       cwd: configuration.workspaceFolder?.uri.fsPath,

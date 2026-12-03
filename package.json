@@ -123,6 +123,14 @@
       {
         "command": "actus.executeCommand",
         "title": "Actus: Execute Command"
+      },
+      {
+        "command": "actus.installToolchain",
+        "title": "Actus: Install / Update Toolchain"
+      },
+      {
+        "command": "actus.checkToolchainVersion",
+        "title": "Actus: Check Toolchain Version"
       }
     ],
     "configurationDefaults": {
@@ -166,6 +174,26 @@
           },
           "default": [],
           "description": "Actus feature capabilities forwarded to the compiler-backed language server."
+        },
+        "actus.toolchain.autoDownload": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "prompt",
+            "off"
+          ],
+          "default": "auto",
+          "description": "Automatically download and install the Actus compiler when it is not found on the system."
+        },
+        "actus.toolchain.version": {
+          "type": "string",
+          "default": "latest",
+          "description": "Actus toolchain version to install (\"latest\" or an explicit release version such as \"0.2.1\")."
+        },
+        "actus.toolchain.addToTerminalPath": {
+          "type": "boolean",
+          "default": true,
+          "description": "Prepend the resolved Actus toolchain bin directory to VS Code integrated terminals."
         }
       }
     }
