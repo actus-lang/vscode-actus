@@ -11,11 +11,13 @@ export function renderOwnershipGraphHtml(cspSource: string): string {
 <title>Actus Ownership Graph</title>
 <style nonce="${nonce}">
   :root {
+    --verb: #21F1A8;
     --erg: #4ADE80;
     --abs: #60A5FA;
     --ins: #FACC15;
     --dat: #F472B6;
     --drop: #94A3B8;
+    --rail: var(--vscode-scrollbarSlider-hoverBackground, rgba(128, 128, 134, 0.45));
   }
   * { box-sizing: border-box; }
   body {
@@ -46,7 +48,7 @@ export function renderOwnershipGraphHtml(cspSource: string): string {
     border-radius: 4px;
     background: var(--vscode-badge-background);
     color: var(--vscode-badge-foreground);
-    max-width: 180px;
+    max-width: 200px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -107,16 +109,38 @@ export function renderOwnershipGraphHtml(cspSource: string): string {
   }
   .row {
     display: grid;
-    grid-template-columns: var(--graph-width, 96px) 52px minmax(180px, 1.4fr) minmax(140px, 1fr) 92px 68px;
+    grid-template-columns: var(--graph-width, 110px) 54px minmax(180px, 1.4fr) minmax(140px, 1fr) 88px 68px;
     align-items: center;
     height: 28px;
-    padding: 0 10px 0 4px;
-    border-bottom: 1px solid rgba(128,128,128,0.08);
+    padding: 0 10px 0 6px;
     cursor: pointer;
     transition: background 0.08s;
   }
   .row:hover { background: var(--vscode-list-hoverBackground); }
-  .row.focused { background: rgba(74, 222, 128, 0.10); }
+  .row.verb-row {
+    background: var(--vscode-sideBarSectionHeader-background, rgba(128, 128, 128, 0.12));
+    border-top: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, 0.22));
+    border-bottom: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, 0.12));
+    font-weight: 600;
+  }
+  .verb-header {
+    grid-column: 2 / 4;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--vscode-editor-font-family, monospace);
+    font-size: 12px;
+    color: var(--vscode-foreground);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .verb-keyword {
+    color: var(--verb);
+    font-weight: 700;
+    font-size: 11px;
+  }
+  .row.focused { background: rgba(74, 222, 128, 0.12); }
   .row.dimmed { opacity: 0.42; }
   .graph-cell { height: 28px; display: flex; align-items: center; }
   .role-pill {
@@ -127,9 +151,10 @@ export function renderOwnershipGraphHtml(cspSource: string): string {
     padding: 1px 6px;
     border-radius: 4px;
     text-align: center;
-    width: 42px;
+    width: 44px;
     letter-spacing: 0.02em;
   }
+  .role-verb { color: var(--verb); background: rgba(56,189,248,0.14); border: 1px solid rgba(56,189,248,0.35); }
   .role-erg { color: var(--erg); background: rgba(74,222,128,0.14); border: 1px solid rgba(74,222,128,0.35); }
   .role-abs { color: var(--abs); background: rgba(96,165,250,0.14); border: 1px solid rgba(96,165,250,0.35); }
   .role-ins { color: var(--ins); background: rgba(250,204,21,0.14); border: 1px solid rgba(250,204,21,0.35); }
@@ -187,6 +212,7 @@ export function renderOwnershipGraphHtml(cspSource: string): string {
       <button class="chip" data-role="drop"><span class="dot" style="background:var(--drop)"></span>drop</button>
     </div>
     <div class="spacer"></div>
+    <button id="collapseAllBtn" class="btn" title="Collapse or expand all verbs">Collapse All</button>
     <button id="focusToggle" class="btn" title="Filter to the variable under your editor cursor">Focus Cursor</button>
     <button id="refreshBtn" class="btn" title="Refresh ownership graph">Refresh</button>
   </div>
@@ -195,22 +221,42 @@ export function renderOwnershipGraphHtml(cspSource: string): string {
   </div>
   <script nonce="${nonce}">
     const vscode = acquireVsCodeApi();
-    const ROLE_COLORS = { erg: '#4ADE80', abs: '#60A5FA', ins: '#FACC15', dat: '#F472B6', drop: '#94A3B8' };
-    const LANE_COLORS = ['#4ADE80', '#60A5FA', '#FACC15', '#F472B6', '#C084FC', '#38BDF8', '#FB923C', '#2DD4BF'];
+    const ROLE_COLORS = {
+      verb: '#21F1A8',
+      erg: '#4ADE80',
+      abs: '#60A5FA',
+      ins: '#FACC15',
+      dat: '#F472B6',
+      drop: '#94A3B8',
+    };
 
     let snapshot = null;
     let roleFilter = 'all';
     let searchQuery = '';
     let focusedBindingId = undefined;
     let onlyFocused = false;
+    const collapsedVerbs = new Set();
 
     const listEl = document.getElementById('list');
     const fileBadgeEl = document.getElementById('fileBadge');
     const searchEl = document.getElementById('searchInput');
+    const collapseAllBtnEl = document.getElementById('collapseAllBtn');
     const focusToggleEl = document.getElementById('focusToggle');
     const refreshBtnEl = document.getElementById('refreshBtn');
 
     searchEl.addEventListener('input', () => { searchQuery = searchEl.value.trim().toLowerCase(); render(); });
+    collapseAllBtnEl.addEventListener('click', () => {
+      if (!snapshot) return;
+      const allVerbIds = snapshot.rows.filter(r => r.kind === 'verb').map(r => r.id);
+      if (collapsedVerbs.size >= allVerbIds.length && allVerbIds.length > 0) {
+        collapsedVerbs.clear();
+        collapseAllBtnEl.textContent = 'Collapse All';
+      } else {
+        for (const id of allVerbIds) collapsedVerbs.add(id);
+        collapseAllBtnEl.textContent = 'Expand All';
+      }
+      render();
+    });
     focusToggleEl.addEventListener('click', () => {
       onlyFocused = !onlyFocused;
       focusToggleEl.classList.toggle('active', onlyFocused);
@@ -247,31 +293,56 @@ export function renderOwnershipGraphHtml(cspSource: string): string {
         .replace(/"/g, '&quot;');
     }
 
-    function renderLaneSvg(row, rowIndex, rows, laneCount) {
-      const colW = 14;
-      const clampedLanes = Math.max(1, Math.min(laneCount, 8));
-      const width = clampedLanes * colW + 12;
-      const laneIdx = row.lane % clampedLanes;
-      const cx = laneIdx * colW + 10;
-      const color = ROLE_COLORS[row.role] || LANE_COLORS[laneIdx % LANE_COLORS.length];
-      let lines = '';
-      for (let l = 0; l < clampedLanes; l++) {
-        const x = l * colW + 10;
-        const hasAbove = rows.slice(0, rowIndex).some(r => (r.lane % clampedLanes) === l);
-        const hasBelow = rows.slice(rowIndex + 1).some(r => (r.lane % clampedLanes) === l);
-        const laneColor = LANE_COLORS[l % LANE_COLORS.length];
-        if (hasAbove) {
-          lines += '<line x1="' + x + '" y1="0" x2="' + x + '" y2="14" stroke="' + laneColor + '" stroke-width="1.8" stroke-opacity="0.55" />';
-        }
-        if (hasBelow) {
-          lines += '<line x1="' + x + '" y1="14" x2="' + x + '" y2="28" stroke="' + laneColor + '" stroke-width="1.8" stroke-opacity="0.55" />';
+    function laneX(lane) {
+      return lane * 16 + 10;
+    }
+
+    function renderGitLensSvg(row, width, isCollapsedVerb) {
+      const cx = laneX(row.lane);
+      const px = laneX(row.parentLane);
+      const nodeColor = ROLE_COLORS[row.role] || '#4ADE80';
+      const railColor = 'var(--rail)';
+      const bg = 'var(--vscode-panel-background, #1e1e1e)';
+      let shapes = '';
+
+      const above = row.railsAbove || [];
+      const below = isCollapsedVerb ? [] : (row.railsBelow || []);
+      const aboveSet = new Set(above.map(r => r.lane));
+      const belowSet = new Set(below.map(r => r.lane));
+      const allLanes = new Set([...aboveSet, ...belowSet]);
+
+      for (const lane of allLanes) {
+        const x = laneX(lane);
+        const hasAbove = aboveSet.has(lane);
+        const hasBelow = belowSet.has(lane);
+        if (hasAbove && hasBelow) {
+          shapes += '<line x1="' + x + '" y1="0" x2="' + x + '" y2="28" stroke="' + railColor + '" stroke-width="1.8" />';
+        } else if (hasAbove) {
+          shapes += '<line x1="' + x + '" y1="0" x2="' + x + '" y2="14" stroke="' + railColor + '" stroke-width="1.8" />';
+        } else if (hasBelow) {
+          shapes += '<line x1="' + x + '" y1="14" x2="' + x + '" y2="28" stroke="' + railColor + '" stroke-width="1.8" />';
         }
       }
-      const isHollow = row.kind === 'view' || row.kind === 'cleanup';
-      const circle = isHollow
-        ? '<circle cx="' + cx + '" cy="14" r="4.2" fill="var(--vscode-panel-background, #1e1e1e)" stroke="' + color + '" stroke-width="2" />'
-        : '<circle cx="' + cx + '" cy="14" r="4.5" fill="' + color + '" />';
-      return '<svg width="' + width + '" height="28" viewBox="0 0 ' + width + ' 28">' + lines + circle + '</svg>';
+
+      if (row.parentLane !== row.lane) {
+        shapes += '<path d="M ' + px + ' 0 C ' + px + ' 11, ' + cx + ' 3, ' + cx + ' 14" fill="none" stroke="' + railColor + '" stroke-width="1.8" />';
+      }
+
+      if (!isCollapsedVerb && typeof row.mergeToLane === 'number' && row.mergeToLane !== row.lane) {
+        const mx = laneX(row.mergeToLane);
+        shapes += '<path d="M ' + cx + ' 14 C ' + cx + ' 25, ' + mx + ' 17, ' + mx + ' 28" fill="none" stroke="' + railColor + '" stroke-width="1.8" />';
+      }
+
+      if (row.kind === 'verb') {
+        shapes += '<circle cx="' + cx + '" cy="14" r="5.5" fill="' + bg + '" stroke="' + nodeColor + '" stroke-width="2" />';
+        shapes += '<circle cx="' + cx + '" cy="14" r="2.2" fill="' + nodeColor + '" />';
+      } else if (row.kind === 'view' || row.kind === 'cleanup') {
+        shapes += '<circle cx="' + cx + '" cy="14" r="4.2" fill="' + bg + '" stroke="' + nodeColor + '" stroke-width="2" />';
+      } else {
+        shapes += '<circle cx="' + cx + '" cy="14" r="4.4" fill="' + nodeColor + '" stroke="' + bg + '" stroke-width="1.2" />';
+      }
+
+      return '<svg width="' + width + '" height="28" viewBox="0 0 ' + width + ' 28">' + shapes + '</svg>';
     }
 
     function render() {
@@ -282,27 +353,66 @@ export function renderOwnershipGraphHtml(cspSource: string): string {
         return;
       }
       fileBadgeEl.textContent = (snapshot.fileName || 'Active file') + ' · ' + snapshot.bindings.length + ' bindings';
-      const filtered = snapshot.rows.filter(row => {
-        if (onlyFocused && focusedBindingId && row.bindingId !== focusedBindingId) return false;
-        if (roleFilter !== 'all' && row.role !== roleFilter) return false;
+      const isFiltered = onlyFocused || roleFilter !== 'all' || Boolean(searchQuery);
+
+      const childCounts = new Map();
+      let currentVerbId = undefined;
+      for (const row of snapshot.rows) {
+        if (row.kind === 'verb') {
+          currentVerbId = row.id;
+          childCounts.set(row.id, 0);
+        } else if (currentVerbId) {
+          childCounts.set(currentVerbId, (childCounts.get(currentVerbId) || 0) + 1);
+        }
+      }
+
+      currentVerbId = undefined;
+      const filtered = [];
+      for (const row of snapshot.rows) {
+        if (row.kind === 'verb') {
+          currentVerbId = row.id;
+          if (!isFiltered) {
+            filtered.push(row);
+          }
+          continue;
+        }
+        if (!isFiltered && currentVerbId && collapsedVerbs.has(currentVerbId)) {
+          continue;
+        }
+        if (onlyFocused && focusedBindingId && row.bindingId !== focusedBindingId) continue;
+        if (roleFilter !== 'all' && row.role !== roleFilter) continue;
         if (searchQuery) {
           const text = (row.bindingName + ' ' + (row.bindingType || '') + ' ' + row.summary + ' ' + (row.detail || '') + ' ' + row.state + ' ' + row.role).toLowerCase();
-          if (!text.includes(searchQuery)) return false;
+          if (!text.includes(searchQuery)) continue;
         }
-        return true;
-      });
+        filtered.push(row);
+      }
+
       if (filtered.length === 0) {
         listEl.innerHTML = '<div class="empty">No ownership transitions match the current filter.</div>';
         return;
       }
-      const clampedLanes = Math.max(1, Math.min(snapshot.laneCount, 8));
-      const graphWidth = clampedLanes * 14 + 18;
+      const maxLane = Math.max(1, snapshot.laneCount);
+      const graphWidth = Math.max(76, maxLane * 16 + 16);
       listEl.style.setProperty('--graph-width', graphWidth + 'px');
       listEl.innerHTML = filtered.map((row, idx) => {
-        const isFocused = focusedBindingId && row.bindingId === focusedBindingId;
-        const isDimmed = focusedBindingId && !onlyFocused && row.bindingId !== focusedBindingId;
-        const cls = 'row' + (isFocused ? ' focused' : '') + (isDimmed ? ' dimmed' : '');
-        const svg = renderLaneSvg(row, idx, filtered, snapshot.laneCount);
+        const isVerb = row.kind === 'verb';
+        const isCollapsed = isVerb && collapsedVerbs.has(row.id);
+        const isFocused = !isVerb && focusedBindingId && row.bindingId === focusedBindingId;
+        const isDimmed = !isVerb && focusedBindingId && !onlyFocused && row.bindingId !== focusedBindingId;
+        const cls = 'row' + (isVerb ? ' verb-row' : '') + (isFocused ? ' focused' : '') + (isDimmed ? ' dimmed' : '');
+        const svg = renderGitLensSvg(row, graphWidth, isCollapsed);
+        if (isVerb) {
+          const chevron = '<span data-toggle="' + escapeHtml(row.id) + '" style="display:inline-block;width:12px;cursor:pointer;opacity:0.85">' + (isCollapsed ? '▸' : '▾') + '</span>';
+          const count = (childCounts.get(row.id) || 0) + ' events';
+          return '<div class="' + cls + '" data-idx="' + idx + '">'
+            + '<div class="graph-cell">' + svg + '</div>'
+            + '<span class="verb-header" title="' + escapeHtml(row.summary) + '">' + chevron + '<span class="verb-keyword">verb</span><span>' + escapeHtml(row.bindingName) + '</span></span>'
+            + '<span class="detail">' + escapeHtml(count) + '</span>'
+            + '<span class="state-pill">' + escapeHtml(row.state) + '</span>'
+            + '<span class="loc">Ln ' + row.line + ':' + row.character + '</span>'
+            + '</div>';
+        }
         return '<div class="' + cls + '" data-idx="' + idx + '">'
           + '<div class="graph-cell">' + svg + '</div>'
           + '<span class="role-pill role-' + escapeHtml(row.role) + '">' + escapeHtml(row.role) + '</span>'
@@ -314,10 +424,30 @@ export function renderOwnershipGraphHtml(cspSource: string): string {
       }).join('');
 
       for (const el of listEl.querySelectorAll('.row')) {
-        el.addEventListener('click', () => {
+        el.addEventListener('click', event => {
+          const toggleEl = event.target.closest('[data-toggle]');
+          if (toggleEl) {
+            event.stopPropagation();
+            const verbId = toggleEl.dataset.toggle;
+            if (collapsedVerbs.has(verbId)) {
+              collapsedVerbs.delete(verbId);
+            } else {
+              collapsedVerbs.add(verbId);
+            }
+            render();
+            return;
+          }
           const row = filtered[Number(el.dataset.idx)];
           if (!row) return;
-          focusedBindingId = row.bindingId;
+          if (row.kind === 'verb') {
+            if (collapsedVerbs.has(row.id)) {
+              collapsedVerbs.delete(row.id);
+            } else {
+              collapsedVerbs.add(row.id);
+            }
+          } else {
+            focusedBindingId = row.bindingId;
+          }
           vscode.postMessage({ type: 'reveal', range: row.range });
           render();
         });

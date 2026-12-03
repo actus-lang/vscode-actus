@@ -1,4 +1,5 @@
 import {
+  layoutOwnershipLanes,
   type BindingSummary,
   type OwnershipEventRow,
   type OwnershipGraphSnapshot,
@@ -37,21 +38,22 @@ export function analyzeActusSourceOwnership(
     col: number,
     length: number,
     detail: string,
+    parentBindingId?: string,
   ): BindingSummary => {
-    const lane = bindings.length;
-    const id = `binding:${lane}`;
+    const index = bindings.length;
+    const id = `binding:${index}`;
     const range: LineRange = {
       start: { line, character: col },
       end: { line, character: col + Math.max(1, length) },
     };
     const summary: BindingSummary = {
       id,
-      index: lane,
+      index,
       name,
       role,
       typeName: typeName?.trim() || undefined,
       state: 'Active',
-      lane,
+      lane: 1,
       range,
     };
     bindings.push(summary);
@@ -59,15 +61,17 @@ export function analyzeActusSourceOwnership(
     rows.push({
       id: `${id}:bind`,
       bindingId: id,
+      parentBindingId,
       bindingName: name,
       bindingType: summary.typeName,
+      verbName: currentVerbName || undefined,
       role,
       kind: 'bind',
       state: 'Active',
       summary: `${name}${summary.typeName ? `: ${summary.typeName}` : ''}`,
       detail,
-      lane,
-      parentLane: lane,
+      lane: 1,
+      parentLane: 0,
       line: line + 1,
       character: col + 1,
       range,
@@ -80,7 +84,28 @@ export function analyzeActusSourceOwnership(
     if (verbMatch) {
       currentVerbScope = new Map();
       currentVerbName = verbMatch[1];
+      currentCallee = '';
       inVerbHeader = true;
+      const range: LineRange = {
+        start: { line, character: verbMatch.index },
+        end: { line, character: verbMatch.index + verbMatch[0].length },
+      };
+      rows.push({
+        id: `verb:${currentVerbName}:${line}`,
+        bindingId: `verb:${currentVerbName}`,
+        bindingName: currentVerbName,
+        verbName: currentVerbName,
+        role: 'verb',
+        kind: 'verb',
+        state: 'Scope',
+        summary: `verb ${currentVerbName}`,
+        detail: 'Action scope trunk',
+        lane: 0,
+        parentLane: 0,
+        line: line + 1,
+        character: verbMatch.index + 1,
+        range,
+      });
     }
 
     if (inVerbHeader) {
@@ -97,31 +122,36 @@ export function analyzeActusSourceOwnership(
           line,
           match.index,
           match[0].length,
-          `Parameter of verb ${currentVerbName}`,
+          `Parameter of ${currentVerbName}`,
         );
       }
       if (code.includes('{')) {
         inVerbHeader = false;
       }
     } else {
-      const localBindRegex = /\b(erg)\s+([a-zA-Z_][a-zA-Z0-9_]*)(?:\s*:\s*([^=;\n]+))?\s*=/g;
+      const localBindRegex = /\b(erg)\s+([a-zA-Z_][a-zA-Z0-9_]*)(?:\s*:\s*([^=;\n]+))?\s*=(.*)$/g;
       let match: RegExpExecArray | null;
       while ((match = localBindRegex.exec(code)) !== null) {
         const name = match[2];
         const typeName = match[3]?.trim();
+        const rhs = match[4] ?? '';
+        const derivedParent = findFirstReferencedBinding(rhs, currentVerbScope);
         registerBinding(
           name,
           'erg',
           typeName,
           line,
           match.index,
-          match[0].length,
-          currentVerbName ? `Owned binding in ${currentVerbName}` : 'Owned binding',
+          match[0].length - rhs.length,
+          derivedParent
+            ? `Derived from ${derivedParent.name} in ${currentVerbName}`
+            : (currentVerbName ? `Owned binding in ${currentVerbName}` : 'Owned binding'),
+          derivedParent?.id,
         );
       }
 
       const callMatch = /\b([a-zA-Z_][a-zA-Z0-9_:]*)\s*\(/.exec(code);
-      if (callMatch && !['if', 'case', 'return', 'drop', 'verb', 'for', 'repeat'].includes(callMatch[1])) {
+      if (callMatch && !['if', 'case', 'return', 'drop', 'verb', 'for', 'repeat', 'Ok', 'Err', 'Some', 'None'].includes(callMatch[1])) {
         currentCallee = callMatch[1];
       }
 
@@ -131,9 +161,7 @@ export function analyzeActusSourceOwnership(
         const role = match[2] as OwnershipRole;
         const varName = match[3];
         const owner = currentVerbScope.get(varName);
-        if (!owner) {
-          continue;
-        }
+        if (!owner) continue;
         const range: LineRange = {
           start: { line, character: match.index },
           end: { line, character: match.index + match[0].length },
@@ -145,11 +173,12 @@ export function analyzeActusSourceOwnership(
             bindingId: owner.id,
             bindingName: owner.name,
             bindingType: owner.typeName,
+            verbName: currentVerbName || undefined,
             role: 'abs',
             kind: 'view',
             state: 'Frozen',
             summary: `abs ${owner.name} -> ${calleeLabel}(${param}:)`,
-            detail: 'Read-only view (owner unchanged)',
+            detail: 'Read-only view (returns to owner)',
             lane: owner.lane,
             parentLane: owner.lane,
             line: line + 1,
@@ -162,11 +191,12 @@ export function analyzeActusSourceOwnership(
             bindingId: owner.id,
             bindingName: owner.name,
             bindingType: owner.typeName,
+            verbName: currentVerbName || undefined,
             role: 'ins',
             kind: 'loan',
             state: 'Suspended',
             summary: `ins ${owner.name} -> ${calleeLabel}(${param}:)`,
-            detail: 'Exclusive call-scope loan (restored after call)',
+            detail: 'Exclusive loan (returns to owner)',
             lane: owner.lane,
             parentLane: owner.lane,
             line: line + 1,
@@ -180,11 +210,12 @@ export function analyzeActusSourceOwnership(
             bindingId: owner.id,
             bindingName: owner.name,
             bindingType: owner.typeName,
+            verbName: currentVerbName || undefined,
             role: 'dat',
             kind: 'transfer',
             state: 'Moved',
             summary: `dat ${owner.name} -> ${calleeLabel}(${param}:)`,
-            detail: 'Terminal ownership transfer to callee',
+            detail: 'Terminal ownership transfer',
             lane: owner.lane,
             parentLane: owner.lane,
             line: line + 1,
@@ -197,6 +228,7 @@ export function analyzeActusSourceOwnership(
             bindingId: owner.id,
             bindingName: owner.name,
             bindingType: owner.typeName,
+            verbName: currentVerbName || undefined,
             role: 'erg',
             kind: 'transfer',
             state: 'Active',
@@ -214,9 +246,7 @@ export function analyzeActusSourceOwnership(
       const caseDatRegex = /\bcase\s+dat\s+([a-zA-Z_][a-zA-Z0-9_]*)/g;
       while ((match = caseDatRegex.exec(code)) !== null) {
         const owner = currentVerbScope.get(match[1]);
-        if (!owner) {
-          continue;
-        }
+        if (!owner) continue;
         owner.state = 'Moved';
         const range: LineRange = {
           start: { line, character: match.index },
@@ -227,6 +257,7 @@ export function analyzeActusSourceOwnership(
           bindingId: owner.id,
           bindingName: owner.name,
           bindingType: owner.typeName,
+          verbName: currentVerbName || undefined,
           role: 'dat',
           kind: 'transfer',
           state: 'Moved',
@@ -243,9 +274,7 @@ export function analyzeActusSourceOwnership(
       const dropRegex = /\bdrop\s*\(\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*\)/g;
       while ((match = dropRegex.exec(code)) !== null) {
         const owner = currentVerbScope.get(match[1]);
-        if (!owner) {
-          continue;
-        }
+        if (!owner) continue;
         owner.state = 'Dropped';
         const range: LineRange = {
           start: { line, character: match.index },
@@ -256,6 +285,7 @@ export function analyzeActusSourceOwnership(
           bindingId: owner.id,
           bindingName: owner.name,
           bindingType: owner.typeName,
+          verbName: currentVerbName || undefined,
           role: 'drop',
           kind: 'cleanup',
           state: 'Dropped',
@@ -289,6 +319,7 @@ export function analyzeActusSourceOwnership(
                 bindingId: binding.id,
                 bindingName: binding.name,
                 bindingType: binding.typeName,
+                verbName: currentVerbName || undefined,
                 role: 'drop',
                 kind: 'cleanup',
                 state: 'Dropped',
@@ -310,13 +341,29 @@ export function analyzeActusSourceOwnership(
     }
   }
 
+  const laneCount = layoutOwnershipLanes(rows);
   return {
     state: 'available',
     fileName,
     bindings,
     rows,
-    laneCount: Math.max(1, bindings.length),
+    laneCount,
   };
+}
+
+function findFirstReferencedBinding(
+  rhs: string,
+  scope: Map<string, BindingSummary>,
+): BindingSummary | undefined {
+  const tokenRegex = /\b([a-zA-Z_][a-zA-Z0-9_]*)\b/g;
+  let match: RegExpExecArray | null;
+  while ((match = tokenRegex.exec(rhs)) !== null) {
+    const candidate = scope.get(match[1]);
+    if (candidate) {
+      return candidate;
+    }
+  }
+  return undefined;
 }
 
 function maskCommentsAndStrings(source: string): MaskedLine[] {

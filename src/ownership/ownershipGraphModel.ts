@@ -1,5 +1,5 @@
-export type OwnershipRole = 'erg' | 'abs' | 'ins' | 'dat' | 'drop';
-export type OwnershipEventKind = 'bind' | 'view' | 'loan' | 'transfer' | 'cleanup';
+export type OwnershipRole = 'verb' | 'erg' | 'abs' | 'ins' | 'dat' | 'drop';
+export type OwnershipEventKind = 'verb' | 'bind' | 'view' | 'loan' | 'transfer' | 'cleanup';
 
 export interface LspPosition {
   line: number;
@@ -40,11 +40,18 @@ export interface BindingSummary {
   range: LspRange;
 }
 
+export interface LaneRail {
+  lane: number;
+  color: string;
+}
+
 export interface OwnershipEventRow {
   id: string;
   bindingId: string;
+  parentBindingId?: string;
   bindingName: string;
   bindingType?: string;
+  verbName?: string;
   role: OwnershipRole;
   kind: OwnershipEventKind;
   state: string;
@@ -52,6 +59,10 @@ export interface OwnershipEventRow {
   detail?: string;
   lane: number;
   parentLane: number;
+  mergeToLane?: number;
+  laneColor?: string;
+  railsAbove?: LaneRail[];
+  railsBelow?: LaneRail[];
   line: number;
   character: number;
   range: LspRange;
@@ -77,6 +88,18 @@ const ZERO_RANGE: LspRange = {
   start: { line: 0, character: 0 },
   end: { line: 0, character: 0 },
 };
+
+const TRUNK_COLOR = '#38BDF8';
+const BRANCH_PALETTE = [
+  '#4ADE80',
+  '#FACC15',
+  '#F472B6',
+  '#60A5FA',
+  '#C084FC',
+  '#FB923C',
+  '#2DD4BF',
+  '#A3E635',
+];
 
 export function normalizeRole(value: unknown): OwnershipRole {
   const lowered = typeof value === 'string' ? value.toLowerCase() : '';
@@ -134,13 +157,34 @@ export function buildOwnershipGraph(
   const bindingById = new Map<string, BindingSummary>();
   const nodes = memoryGraph.nodes ?? [];
   const edges = memoryGraph.edges ?? [];
+  const rows: OwnershipEventRow[] = [];
 
   for (const node of nodes) {
+    if (node.kind === 'declaration' && typeof node.name === 'string') {
+      const range = readRange(node.range);
+      rows.push({
+        id: `verb:${node.name}:${range.start.line}`,
+        bindingId: `verb:${node.name}`,
+        bindingName: node.name,
+        verbName: node.name,
+        role: 'verb',
+        kind: 'verb',
+        state: node.active === false ? 'Inactive' : 'Scope',
+        summary: `verb ${node.name}`,
+        detail: 'Action scope trunk',
+        lane: 0,
+        parentLane: 0,
+        line: range.start.line + 1,
+        character: range.start.character + 1,
+        range,
+      });
+      continue;
+    }
     if (node.kind !== 'binding' || typeof node.id !== 'string') {
       continue;
     }
     const index = Number(node.id.replace('binding:', ''));
-    const lane = bindings.length;
+    const lane = bindings.length + 1;
     const summary: BindingSummary = {
       id: node.id,
       index: Number.isFinite(index) ? index : lane,
@@ -155,7 +199,6 @@ export function buildOwnershipGraph(
     bindingById.set(summary.id, summary);
   }
 
-  const rows: OwnershipEventRow[] = [];
   for (const binding of bindings) {
     rows.push({
       id: `${binding.id}:bind`,
@@ -168,7 +211,7 @@ export function buildOwnershipGraph(
       summary: `${binding.name}${binding.typeName ? `: ${binding.typeName}` : ''}`,
       detail: `Declared as ${binding.role}`,
       lane: binding.lane,
-      parentLane: binding.lane,
+      parentLane: 0,
       line: binding.range.start.line + 1,
       character: binding.range.start.character + 1,
       range: binding.range,
@@ -189,13 +232,9 @@ export function buildOwnershipGraph(
     }
     if (node.kind === 'view') {
       const owner = bindingById.get(ownerByTarget.get(node.id) ?? '');
-      if (!owner) {
-        continue;
-      }
+      if (!owner) continue;
       const borrowId = Number(node.id.replace('borrow:', ''));
-      if (Number.isFinite(borrowId)) {
-        borrowOwners.set(borrowId, owner);
-      }
+      if (Number.isFinite(borrowId)) borrowOwners.set(borrowId, owner);
       const range = readRange(node.range);
       rows.push({
         id: node.id,
@@ -215,9 +254,7 @@ export function buildOwnershipGraph(
       });
     } else if (node.kind === 'loan') {
       const owner = bindingById.get(ownerByTarget.get(node.id) ?? '');
-      if (!owner) {
-        continue;
-      }
+      if (!owner) continue;
       const callee = typeof node.callee === 'string' ? node.callee : 'call';
       const param = typeof node.parameter === 'string' ? node.parameter : 'arg';
       const range = readRange(node.range);
@@ -244,9 +281,7 @@ export function buildOwnershipGraph(
         const action = rawAction as Record<string, unknown>;
         if (action.kind === 'dropBinding' && typeof action.bindingIndex === 'number') {
           const owner = bindingById.get(`binding:${action.bindingIndex}`);
-          if (!owner) {
-            return;
-          }
+          if (!owner) return;
           rows.push({
             id: `${node.id}:drop:${actionIdx}`,
             bindingId: owner.id,
@@ -265,9 +300,7 @@ export function buildOwnershipGraph(
           });
         } else if (action.kind === 'endBorrow' && typeof action.borrowId === 'number') {
           const owner = borrowOwners.get(action.borrowId);
-          if (!owner) {
-            return;
-          }
+          if (!owner) return;
           rows.push({
             id: `${node.id}:endBorrow:${actionIdx}`,
             bindingId: owner.id,
@@ -291,17 +324,12 @@ export function buildOwnershipGraph(
 
   for (const [idx, argRole] of (semanticModel?.argumentRoles ?? []).entries()) {
     const role = normalizeRole(argRole.role);
-    if (role !== 'dat') {
-      continue;
-    }
+    if (role !== 'dat') continue;
     const callee = typeof argRole.callee === 'string' ? argRole.callee : 'call';
     const param = typeof argRole.parameter === 'string' ? argRole.parameter : 'arg';
     const range = readRange(argRole.argumentRange ?? argRole.callRange);
-    const movedOwner = bindings.find(b => b.state.toLowerCase() === 'moved')
-      ?? bindings[0];
-    if (!movedOwner) {
-      continue;
-    }
+    const movedOwner = bindings.find(b => b.state.toLowerCase() === 'moved') ?? bindings[0];
+    if (!movedOwner) continue;
     rows.push({
       id: `argRole:${idx}`,
       bindingId: movedOwner.id,
@@ -321,26 +349,181 @@ export function buildOwnershipGraph(
   }
 
   rows.sort((a, b) => {
-    if (a.line !== b.line) {
-      return a.line - b.line;
-    }
-    if (a.character !== b.character) {
-      return a.character - b.character;
-    }
+    if (a.line !== b.line) return a.line - b.line;
+    if (a.character !== b.character) return a.character - b.character;
     return eventOrder(a.kind) - eventOrder(b.kind);
   });
 
+  const laneCount = layoutOwnershipLanes(rows);
   return {
     state: 'available',
     fileName,
     bindings,
     rows,
-    laneCount: Math.max(1, bindings.length),
+    laneCount,
   };
+}
+
+/**
+ * Computes GitLens-style dynamic lanes, branch-out curves, and merge-back rails.
+ * Lane 0 is the verb scope trunk. Each active binding allocates the lowest free
+ * lane >= 1 and frees it on its last event, keeping the graph compact and clear.
+ */
+export function layoutOwnershipLanes(rows: OwnershipEventRow[]): number {
+  const lastIndexByBinding = new Map<string, number>();
+  rows.forEach((row, index) => {
+    if (row.kind !== 'verb') {
+      lastIndexByBinding.set(row.bindingId, index);
+    }
+  });
+
+  const activeSlots = new Map<number, { bindingId: string; color: string }>();
+  const bindingLane = new Map<string, number>();
+  const bindingColor = new Map<string, string>();
+  let colorCursor = 0;
+  let maxLane = 0;
+
+  const allocateLane = (minLane = 1): number => {
+    let lane = minLane;
+    while (activeSlots.has(lane)) {
+      lane += 1;
+    }
+    return lane;
+  };
+
+  const snapshotRails = (includeTrunk: boolean): LaneRail[] => {
+    const rails: LaneRail[] = [];
+    if (includeTrunk) {
+      rails.push({ lane: 0, color: TRUNK_COLOR });
+    }
+    for (const [lane, info] of activeSlots.entries()) {
+      rails.push({ lane, color: info.color });
+    }
+    return rails.sort((a, b) => a.lane - b.lane);
+  };
+
+  let inVerbScope = false;
+
+  for (let i = 0; i < rows.length; i += 1) {
+    const row = rows[i];
+    const nextRow = rows[i + 1];
+    const hasMoreInScope = Boolean(nextRow && nextRow.kind !== 'verb');
+
+    if (row.kind === 'verb') {
+      activeSlots.clear();
+      bindingLane.clear();
+      inVerbScope = true;
+      row.lane = 0;
+      row.parentLane = 0;
+      row.mergeToLane = undefined;
+      row.laneColor = TRUNK_COLOR;
+      row.railsAbove = [];
+      row.railsBelow = hasMoreInScope ? [{ lane: 0, color: TRUNK_COLOR }] : [];
+      continue;
+    }
+
+    const railsAbove = snapshotRails(inVerbScope);
+
+    if (row.kind === 'bind') {
+      const lane = allocateLane(1);
+      const color = BRANCH_PALETTE[colorCursor % BRANCH_PALETTE.length];
+      colorCursor += 1;
+      const parentLane = row.parentBindingId && bindingLane.has(row.parentBindingId)
+        ? bindingLane.get(row.parentBindingId)!
+        : 0;
+      bindingLane.set(row.bindingId, lane);
+      bindingColor.set(row.bindingId, color);
+      row.lane = lane;
+      row.parentLane = parentLane;
+      row.laneColor = color;
+      row.railsAbove = railsAbove;
+
+      const isLast = lastIndexByBinding.get(row.bindingId) === i;
+      if (!isLast) {
+        activeSlots.set(lane, { bindingId: row.bindingId, color });
+      }
+      maxLane = Math.max(maxLane, lane);
+      row.railsBelow = snapshotRails(inVerbScope && hasMoreInScope);
+      continue;
+    }
+
+    let ownerLane = bindingLane.get(row.bindingId);
+    let ownerColor = bindingColor.get(row.bindingId);
+    if (ownerLane === undefined || !ownerColor) {
+      ownerLane = allocateLane(1);
+      ownerColor = BRANCH_PALETTE[colorCursor % BRANCH_PALETTE.length];
+      colorCursor += 1;
+      bindingLane.set(row.bindingId, ownerLane);
+      bindingColor.set(row.bindingId, ownerColor);
+    }
+    const isLast = lastIndexByBinding.get(row.bindingId) === i;
+
+    if (row.kind === 'view' || row.kind === 'loan') {
+      // Keep views and loans directly on the owner's own lane (like commits on a Git branch)
+      // so lines never cross over neighboring variable lanes.
+      row.lane = ownerLane;
+      row.parentLane = ownerLane;
+      row.mergeToLane = undefined;
+      row.laneColor = row.kind === 'view' ? '#60A5FA' : '#FACC15';
+      row.railsAbove = railsAbove;
+      if (isLast) {
+        activeSlots.delete(ownerLane);
+      }
+      maxLane = Math.max(maxLane, ownerLane);
+      row.railsBelow = snapshotRails(inVerbScope && hasMoreInScope);
+      continue;
+    }
+
+    if (row.kind === 'transfer' && row.role === 'dat') {
+      // Terminal move: curves out to a rose-pink node and closes the owner lane.
+      row.lane = ownerLane;
+      row.parentLane = ownerLane;
+      row.mergeToLane = undefined;
+      row.laneColor = '#F472B6';
+      row.railsAbove = railsAbove;
+      if (isLast) {
+        activeSlots.delete(ownerLane);
+      }
+      maxLane = Math.max(maxLane, ownerLane);
+      row.railsBelow = snapshotRails(inVerbScope && hasMoreInScope);
+      continue;
+    }
+
+    if (row.kind === 'cleanup' && row.role === 'drop') {
+      // Drop / scope exit: merges back into trunk (lane 0) and frees the lane!
+      row.lane = ownerLane;
+      row.parentLane = ownerLane;
+      row.mergeToLane = inVerbScope ? 0 : undefined;
+      row.laneColor = '#94A3B8';
+      row.railsAbove = railsAbove;
+      if (isLast) {
+        activeSlots.delete(ownerLane);
+      }
+      maxLane = Math.max(maxLane, ownerLane);
+      row.railsBelow = snapshotRails(inVerbScope && hasMoreInScope);
+      continue;
+    }
+
+    // Default event on owner's own lane (e.g. erg pass or endBorrow)
+    row.lane = ownerLane;
+    row.parentLane = ownerLane;
+    row.mergeToLane = undefined;
+    row.laneColor = ownerColor;
+    row.railsAbove = railsAbove;
+    if (isLast) {
+      activeSlots.delete(ownerLane);
+    }
+    maxLane = Math.max(maxLane, ownerLane);
+    row.railsBelow = snapshotRails(inVerbScope && hasMoreInScope);
+  }
+
+  return Math.max(1, maxLane + 1);
 }
 
 function eventOrder(kind: OwnershipEventKind): number {
   switch (kind) {
+    case 'verb':
+      return -1;
     case 'bind':
       return 0;
     case 'view':
@@ -360,11 +543,11 @@ export function findBindingAtPosition(
   character: number,
 ): string | undefined {
   for (const row of snapshot.rows) {
-    if (rangeContains(row.range, line, character)) {
+    if (row.kind !== 'verb' && rangeContains(row.range, line, character)) {
       return row.bindingId;
     }
   }
-  const sameLine = snapshot.rows.find(row => row.range.start.line === line);
+  const sameLine = snapshot.rows.find(row => row.kind !== 'verb' && row.range.start.line === line);
   return sameLine?.bindingId;
 }
 
