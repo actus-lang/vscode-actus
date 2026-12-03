@@ -139,43 +139,123 @@
         "title": "Actus: Check Toolchain Version"
       }
     ],
+    "semanticTokenTypes": [
+      {
+        "id": "ownership-erg",
+        "superType": "keyword",
+        "description": "Actus ergative (owner) role keyword"
+      },
+      {
+        "id": "ownership-abs",
+        "superType": "keyword",
+        "description": "Actus absolutive (read-only view) role keyword"
+      },
+      {
+        "id": "ownership-ins",
+        "superType": "keyword",
+        "description": "Actus instrumental (exclusive call-scope loan) role keyword"
+      },
+      {
+        "id": "ownership-dat",
+        "superType": "keyword",
+        "description": "Actus dative (ownership transfer) role keyword"
+      },
+      {
+        "id": "pack-keyword",
+        "superType": "keyword",
+        "description": "Actus pack layout keyword"
+      },
+      {
+        "id": "pack-name",
+        "superType": "struct",
+        "description": "Actus pack declaration name"
+      },
+      {
+        "id": "pack-field",
+        "superType": "property",
+        "description": "Actus pack field name"
+      },
+      {
+        "id": "intrinsic",
+        "superType": "function",
+        "description": "Actus built-in intrinsic function"
+      }
+    ],
+    "semanticTokenModifiers": [
+      {
+        "id": "inactive-target",
+        "description": "Declaration inactive for the selected Actus target triple"
+      }
+    ],
+    "semanticTokenScopes": [
+      {
+        "language": "actus",
+        "scopes": {
+          "ownership-erg": ["storage.modifier.ownership.erg.actus"],
+          "ownership-abs": ["storage.modifier.ownership.abs.actus"],
+          "ownership-ins": ["storage.modifier.ownership.ins.actus"],
+          "ownership-dat": ["storage.modifier.ownership.dat.actus"],
+          "pack-keyword": ["storage.modifier.pack.actus"],
+          "pack-name": ["entity.name.type.pack.actus"],
+          "intrinsic": ["support.function.intrinsic.actus"]
+        }
+      }
+    ],
     "configurationDefaults": {
-      "[actus]": {
-        "editor.semanticTokenColorCustomizations": {
-          "enabled": true,
-          "rules": {
-            "ownership-erg": {
-              "foreground": "#4EC9B0",
+      "editor.tokenColorCustomizations": {
+        "textMateRules": [
+          {
+            "scope": "storage.modifier.ownership.erg.actus",
+            "settings": {
+              "foreground": "#4ADE80",
               "fontStyle": "bold"
-            },
-            "ownership-abs": {
-              "foreground": "#569CD6",
-              "fontStyle": "italic"
-            },
-            "ownership-ins": {
-              "foreground": "#DCDCAA",
-              "fontStyle": "bold"
-            },
-            "ownership-dat": {
-              "foreground": "#CE9178",
-              "fontStyle": "bold"
-            },
-            "pack-keyword": {
-              "foreground": "#C586C0"
-            },
-            "pack-name": {
-              "foreground": "#4EC9B0"
-            },
-            "pack-field": {
-              "foreground": "#9CDCFE"
-            },
-            "intrinsic": {
-              "foreground": "#DCDCAA"
-            },
-            "*.inactive-target": {
-              "foreground": "#808080",
-              "fontStyle": "italic"
             }
+          },
+          {
+            "scope": "storage.modifier.ownership.abs.actus",
+            "settings": {
+              "foreground": "#60A5FA",
+              "fontStyle": "bold"
+            }
+          },
+          {
+            "scope": "storage.modifier.ownership.ins.actus",
+            "settings": {
+              "foreground": "#FACC15",
+              "fontStyle": "bold"
+            }
+          },
+          {
+            "scope": "storage.modifier.ownership.dat.actus",
+            "settings": {
+              "foreground": "#F472B6",
+              "fontStyle": "bold"
+            }
+          }
+        ]
+      },
+      "editor.semanticTokenColorCustomizations": {
+        "enabled": true,
+        "rules": {
+          "ownership-erg": {
+            "foreground": "#4ADE80",
+            "fontStyle": "bold"
+          },
+          "ownership-abs": {
+            "foreground": "#60A5FA",
+            "fontStyle": "bold"
+          },
+          "ownership-ins": {
+            "foreground": "#FACC15",
+            "fontStyle": "bold"
+          },
+          "ownership-dat": {
+            "foreground": "#F472B6",
+            "fontStyle": "bold"
+          },
+          "*.inactive-target": {
+            "foreground": "#808080",
+            "fontStyle": "italic"
           }
         }
       }

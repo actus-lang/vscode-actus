@@ -62,3 +62,15 @@ test('snippets cover core Actus constructs with valid prefixes and bodies', () =
     assert.equal(prefixes.has(expected), true, `missing snippet prefix "${expected}"`);
   }
 });
+
+test('package.json contributes distinct colors and semantic token types for erg, abs, ins, dat', () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  const tokenIds = new Set(pkg.contributes.semanticTokenTypes.map(entry => entry.id));
+  for (const id of ['ownership-erg', 'ownership-abs', 'ownership-ins', 'ownership-dat']) {
+    assert.equal(tokenIds.has(id), true, `missing semanticTokenType "${id}"`);
+  }
+  const tmRules = pkg.contributes.configurationDefaults['editor.tokenColorCustomizations'].textMateRules;
+  const colors = new Set(tmRules.map(rule => rule.settings.foreground));
+  assert.equal(tmRules.length, 4);
+  assert.equal(colors.size, 4, 'each ownership role must have a distinct foreground color');
+});
