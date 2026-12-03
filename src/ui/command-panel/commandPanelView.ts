@@ -53,6 +53,9 @@ function commandIcon(id: ActusCommandId): string {
     'fmt-check': '<path d="m5 12 4 4L19 6"/><path d="M3 3h18v18H3z"/>',
     watch: '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
     lock: '<rect width="16" height="12" x="4" y="10" rx="2"/><path d="M8 10V6a4 4 0 0 1 8 0v4"/>',
+    conformance: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/>',
+    publish: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>',
+    version: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
   };
   return `<svg class="actus-command-icon" viewBox="0 0 24 24" aria-hidden="true">${paths[id]}</svg>`;
 }

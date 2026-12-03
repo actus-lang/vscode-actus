@@ -8,7 +8,10 @@ export type ActusCommandId =
   | 'fmt'
   | 'fmt-check'
   | 'watch'
-  | 'lock';
+  | 'lock'
+  | 'conformance'
+  | 'publish'
+  | 'version';
 
 export interface ActusCommandEntry {
   id: ActusCommandId;
@@ -31,6 +34,9 @@ const COMMANDS: ActusCommandEntry[] = [
   { id: 'fmt-check', label: 'Fmt Check', description: 'Check only; do not modify' },
   { id: 'watch', label: 'Watch', description: 'Run one watch cycle' },
   { id: 'lock', label: 'Lock', description: 'Validate the lockfile' },
+  { id: 'conformance', label: 'Conformance', description: 'Check source structure limits' },
+  { id: 'publish', label: 'Publish', description: 'Validate & package archive' },
+  { id: 'version', label: 'Version', description: 'Print compiler & LLVM version' },
 ];
 
 export function commandEntries(): ActusCommandEntry[] {
@@ -49,5 +55,8 @@ export function commandArguments(id: ActusCommandId, sourcePath?: string): strin
   if (id === 'fmt-check') return sourcePath ? ['fmt', sourcePath, '--check'] : ['fmt', '--check'];
   if (id === 'watch') return ['watch', '--once'];
   if (id === 'lock') return ['lock', '--check'];
+  if (id === 'conformance') return ['conformance'];
+  if (id === 'publish') return ['publish'];
+  if (id === 'version') return ['version'];
   return [id];
 }

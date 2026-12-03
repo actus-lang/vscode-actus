@@ -146,6 +146,20 @@
         "enablement": "actus.command.project.enabled"
       },
       {
+        "command": "actus.conformance",
+        "title": "Actus: Conformance Check",
+        "enablement": "actus.command.project.enabled"
+      },
+      {
+        "command": "actus.publish",
+        "title": "Actus: Publish Package",
+        "enablement": "actus.command.project.enabled"
+      },
+      {
+        "command": "actus.version",
+        "title": "Actus: Show Compiler Version"
+      },
+      {
         "command": "actus.executeCommand",
         "title": "Actus: Execute Command"
       },
@@ -164,6 +178,69 @@
       {
         "command": "actus.checkToolchainVersion",
         "title": "Actus: Check Toolchain Version"
+      }
+    ],
+    "taskDefinitions": [
+      {
+        "type": "actus",
+        "required": [
+          "command"
+        ],
+        "properties": {
+          "command": {
+            "type": "string",
+            "enum": [
+              "check",
+              "build",
+              "run",
+              "test",
+              "fix",
+              "fmt",
+              "conformance",
+              "lock"
+            ],
+            "description": "The Actus CLI subcommand to run."
+          },
+          "strict": {
+            "type": "boolean",
+            "default": false,
+            "description": "Pass --strict for strict conformance checking."
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "human",
+              "json"
+            ],
+            "description": "Output format passed to --format."
+          },
+          "args": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Additional arguments forwarded to the Actus CLI."
+          }
+        }
+      }
+    ],
+    "problemMatchers": [
+      {
+        "name": "actus",
+        "owner": "actus",
+        "fileLocation": [
+          "relative",
+          "${workspaceFolder}"
+        ],
+        "pattern": {
+          "regexp": "^(.*): (error|warning)\\[(E\\d{4})\\] at (\\d+):(\\d+): (.*)$",
+          "file": 1,
+          "severity": 2,
+          "code": 3,
+          "line": 4,
+          "column": 5,
+          "message": 6
+        }
       }
     ],
     "semanticTokenTypes": [

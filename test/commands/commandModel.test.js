@@ -6,6 +6,7 @@ const { commandArguments, commandEntries } = require('../../out/commands/command
 test('command registry exposes the supported Actus CLI surface', () => {
   assert.deepEqual(commandEntries().map(entry => entry.id), [
     'new', 'check', 'build', 'run', 'test', 'fix', 'fmt', 'fmt-check', 'watch', 'lock',
+    'conformance', 'publish', 'version',
   ]);
 });
 
@@ -18,4 +19,7 @@ test('command arguments preserve the selected source and deterministic flags', (
   assert.deepEqual(commandArguments('fmt-check', '/workspace/main.act'), ['fmt', '/workspace/main.act', '--check']);
   assert.deepEqual(commandArguments('watch'), ['watch', '--once']);
   assert.deepEqual(commandArguments('lock'), ['lock', '--check']);
+  assert.deepEqual(commandArguments('conformance'), ['conformance']);
+  assert.deepEqual(commandArguments('publish'), ['publish']);
+  assert.deepEqual(commandArguments('version'), ['version']);
 });

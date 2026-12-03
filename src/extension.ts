@@ -21,6 +21,8 @@ import { ActusCommandFeedback } from './ui/editor-feedback/commandFeedback';
 import { validateLanguageServerContract } from './compatibility/packageContract';
 import { ACTUS_EXPLAIN_SCHEME, ActusExplainProvider } from './diagnostics/explainProvider';
 import { ActusOwnershipPanel, OWNERSHIP_GRAPH_VIEW_ID } from './ownership/ownershipPanel';
+import { ActusTaskProvider } from './tasks/actusTaskProvider';
+import { ACTUS_TASK_TYPE } from './tasks/taskDefinitions';
 import {
   buildResolutionContext,
   checkActusToolchainVersion,
@@ -58,6 +60,7 @@ export function activate(context: vscode.ExtensionContext): void {
     (id: ActusCommandId) => executeActusCommand(id, context, output, diagnostics, commandFeedback),
   ));
   context.subscriptions.push(
+    vscode.tasks.registerTaskProvider(ACTUS_TASK_TYPE, new ActusTaskProvider(context)),
     ownershipPanel,
     vscode.window.registerWebviewViewProvider(OWNERSHIP_GRAPH_VIEW_ID, ownershipPanel, {
       webviewOptions: { retainContextWhenHidden: true },
@@ -181,7 +184,7 @@ async function executeActusCommand(
   }
   const configuration = readActusConfiguration();
   const workspaceKind = await detectWorkspaceKind(configuration.workspaceFolder?.uri.fsPath);
-  if ((id === 'new' && workspaceKind !== 'empty') || (id !== 'new' && workspaceKind !== 'project')) {
+  if (id !== 'version' && ((id === 'new' && workspaceKind !== 'empty') || (id !== 'new' && workspaceKind !== 'project'))) {
     void vscode.window.showInformationMessage('This Actus command is unavailable in the current workspace.');
     return undefined;
   }

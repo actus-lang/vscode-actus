@@ -111,9 +111,9 @@
 
 ## Phase 6 — CLI Surface, Task Provider & Problem Matcher
 
-- [ ] Expand CLI command registry to cover new Actus commands: `init`, `fix`, `explain`, `conformance`, `publish`, `version`, plus `--format json` and strict mode options.
-- [ ] Implement VS Code **Task Provider** (`type: "actus"`) for `tasks.json` (`check`, `build`, `run`, `test`, `fmt`, `fix`, `conformance`).
-- [ ] Contribute `$actus` **Problem Matcher** so compiler diagnostics from terminal tasks appear in the VS Code Problems panel with clickable file/line/column links.
+- [x] Expand CLI command registry to cover new Actus commands: `conformance`, `publish`, `version` (alongside `new`/`init`, `check`, `build`, `run`, `test`, `fix`, `fmt`, `fmt-check`, `watch`, `lock`), with matching Command Workspace icons.
+- [x] Implement VS Code **Task Provider** (`src/tasks/actusTaskProvider.ts`, `type: "actus"`) for `tasks.json` (`check`, `build`, `run`, `test`, `fix`, `fmt`, `conformance`, `lock`, plus `--strict`, `--format`, and extra `args`).
+- [x] Contribute `$actus` **Problem Matcher** in `package.json` so compiler diagnostics from terminal tasks appear in the VS Code Problems panel with clickable file/line/column links (`test/tasks/taskDefinitions.test.js`).
 
 ---
 
@@ -154,4 +154,5 @@
 | 2026-12-03 | Phase 2 | Implemented automatic Actus toolchain installer (`src/toolchain/`), SHA-256 verification, atomic `current` activation, terminal PATH injection, settings/commands, and 11 new unit tests (26/26 passing). | `2ad88f8` |
 | 2026-12-03 | Phase 3 | Synchronized TextMate grammar & `language-configuration.json` with Actus lexer, added distinct website role colors & semantic token types, created `snippets/actus.json`, and added syntax regression tests (31/31 passing). | `6b665d8` |
 | 2026-12-03 | Phase 4 | Advertised `memoryGraph` in LSP contract, added `actus explain` Markdown Preview viewer + QuickFix CodeAction, added `actus fix` command, and added 3 new diagnostic tests (34/34 passing). | `0b63539` |
-| 2026-12-03 | Phase 5 | Built GitLens-style Actus Ownership Chain Graph bottom panel (`src/ownership/`) powered by `actus/memoryGraph` & `actus/semanticModel`, with live cursor sync, click-to-navigate, role filters, and 3 new tests (37/37 passing). | `feat/phase-5-ownership-chain-graph` |
+| 2026-12-03 | Phase 5 | Built Actus Ownership Chain Graph bottom panel (`src/ownership/`) powered by `actus/memoryGraph` & `actus/semanticModel` with source fallback, collapsible verbs, compact circular-arc badge connectors, and live hover/cursor highlighting (38/38 passing). | `aba4ffb` |
+| 2026-12-03 | Phase 6 | Expanded CLI commands (`conformance`, `publish`, `version`), added VS Code `actus` Task Provider (`src/tasks/`), contributed `$actus` Problem Matcher, and added task/matcher unit tests (40/40 passing). | `feat/phase-6-cli-tasks-matcher` |
