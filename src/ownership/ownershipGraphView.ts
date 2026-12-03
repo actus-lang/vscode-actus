@@ -109,7 +109,7 @@ export function renderOwnershipGraphHtml(cspSource: string): string {
   }
   .row {
     display: grid;
-    grid-template-columns: var(--graph-width, 110px) 54px minmax(180px, 1.4fr) minmax(140px, 1fr) 88px 68px;
+    grid-template-columns: var(--graph-width, 110px) 48px minmax(180px, 1.4fr) minmax(140px, 1fr) 88px 68px;
     align-items: center;
     height: 28px;
     padding: 0 10px 0 6px;
@@ -124,10 +124,11 @@ export function renderOwnershipGraphHtml(cspSource: string): string {
     font-weight: 600;
   }
   .verb-header {
-    grid-column: 2 / 4;
+    grid-column: 1 / 4;
     display: inline-flex;
     align-items: center;
     gap: 6px;
+    padding-left: 6px;
     font-family: var(--vscode-editor-font-family, monospace);
     font-size: 12px;
     color: var(--vscode-foreground);
@@ -140,9 +141,9 @@ export function renderOwnershipGraphHtml(cspSource: string): string {
     font-weight: 700;
     font-size: 11px;
   }
-  .row.focused { background: rgba(74, 222, 128, 0.12); }
-  .row.dimmed { opacity: 0.42; }
-  .graph-cell { height: 28px; display: flex; align-items: center; }
+  .row.focused { background: rgba(74, 222, 128, 0.10); }
+  .row.dimmed { opacity: 0.48; }
+  .graph-cell { height: 28px; display: flex; align-items: center; overflow: visible; }
   .role-pill {
     font-family: var(--vscode-editor-font-family, monospace);
     font-size: 10px;
@@ -153,6 +154,7 @@ export function renderOwnershipGraphHtml(cspSource: string): string {
     text-align: center;
     width: 44px;
     letter-spacing: 0.02em;
+    margin-left: 0;
   }
   .role-verb { color: var(--verb); background: rgba(56,189,248,0.14); border: 1px solid rgba(56,189,248,0.35); }
   .role-erg { color: var(--erg); background: rgba(74,222,128,0.14); border: 1px solid rgba(74,222,128,0.35); }
@@ -234,6 +236,7 @@ export function renderOwnershipGraphHtml(cspSource: string): string {
     let roleFilter = 'all';
     let searchQuery = '';
     let focusedBindingId = undefined;
+    let hoveredBindingId = undefined;
     let onlyFocused = false;
     const collapsedVerbs = new Set();
 
@@ -297,52 +300,76 @@ export function renderOwnershipGraphHtml(cspSource: string): string {
       return lane * 16 + 10;
     }
 
-    function renderGitLensSvg(row, width, isCollapsedVerb) {
+    function renderGitLensSvg(row, width) {
+      if (row.kind === 'verb') {
+        return '';
+      }
       const cx = laneX(row.lane);
-      const px = laneX(row.parentLane);
-      const nodeColor = ROLE_COLORS[row.role] || '#4ADE80';
+      const incomingColor = row.laneColor || ROLE_COLORS[row.role] || '#4ADE80';
+      const outgoingColor = ROLE_COLORS[row.role] || incomingColor;
       const railColor = 'var(--rail)';
-      const bg = 'var(--vscode-panel-background, #1e1e1e)';
+      const bid = escapeHtml(row.bindingId || '');
       let shapes = '';
 
       const above = row.railsAbove || [];
-      const below = isCollapsedVerb ? [] : (row.railsBelow || []);
-      const aboveSet = new Set(above.map(r => r.lane));
-      const belowSet = new Set(below.map(r => r.lane));
-      const allLanes = new Set([...aboveSet, ...belowSet]);
+      const below = row.railsBelow || [];
+      const aboveMap = new Map(above.map(r => [r.lane, r]));
+      const belowMap = new Map(below.map(r => [r.lane, r]));
+      const allLanes = new Set([...aboveMap.keys(), ...belowMap.keys()]);
+
+      const hasOwnAbove = aboveMap.has(row.lane);
+      const hasOwnBelow = belowMap.has(row.lane);
 
       for (const lane of allLanes) {
+        if (lane === row.lane) {
+          continue;
+        }
         const x = laneX(lane);
-        const hasAbove = aboveSet.has(lane);
-        const hasBelow = belowSet.has(lane);
-        if (hasAbove && hasBelow) {
-          shapes += '<line x1="' + x + '" y1="0" x2="' + x + '" y2="28" stroke="' + railColor + '" stroke-width="1.8" />';
-        } else if (hasAbove) {
-          shapes += '<line x1="' + x + '" y1="0" x2="' + x + '" y2="14" stroke="' + railColor + '" stroke-width="1.8" />';
-        } else if (hasBelow) {
-          shapes += '<line x1="' + x + '" y1="14" x2="' + x + '" y2="28" stroke="' + railColor + '" stroke-width="1.8" />';
+        const aRail = aboveMap.get(lane);
+        const bRail = belowMap.get(lane);
+        if (aRail) {
+          const aBid = escapeHtml(aRail.bindingId || '');
+          const aAttrs = aBid ? ' data-bid="' + aBid + '" data-active="' + aRail.color + '"' : '';
+          shapes += '<line class="wire" x1="' + x + '" y1="0" x2="' + x + '" y2="14" stroke="' + railColor + '" stroke-width="1.8"' + aAttrs + ' />';
+        }
+        if (bRail) {
+          const bBid = escapeHtml(bRail.bindingId || '');
+          const bAttrs = bBid ? ' data-bid="' + bBid + '" data-active="' + bRail.color + '"' : '';
+          shapes += '<line class="wire" x1="' + x + '" y1="14" x2="' + x + '" y2="28" stroke="' + railColor + '" stroke-width="1.8"' + bAttrs + ' />';
         }
       }
 
-      if (row.parentLane !== row.lane) {
-        shapes += '<path d="M ' + px + ' 0 C ' + px + ' 11, ' + cx + ' 3, ' + cx + ' 14" fill="none" stroke="' + railColor + '" stroke-width="1.8" />';
-      }
-
-      if (!isCollapsedVerb && typeof row.mergeToLane === 'number' && row.mergeToLane !== row.lane) {
-        const mx = laneX(row.mergeToLane);
-        shapes += '<path d="M ' + cx + ' 14 C ' + cx + ' 25, ' + mx + ' 17, ' + mx + ' 28" fill="none" stroke="' + railColor + '" stroke-width="1.8" />';
-      }
-
-      if (row.kind === 'verb') {
-        shapes += '<circle cx="' + cx + '" cy="14" r="5.5" fill="' + bg + '" stroke="' + nodeColor + '" stroke-width="2" />';
-        shapes += '<circle cx="' + cx + '" cy="14" r="2.2" fill="' + nodeColor + '" />';
-      } else if (row.kind === 'view' || row.kind === 'cleanup') {
-        shapes += '<circle cx="' + cx + '" cy="14" r="4.2" fill="' + bg + '" stroke="' + nodeColor + '" stroke-width="2" />';
-      } else {
-        shapes += '<circle cx="' + cx + '" cy="14" r="4.4" fill="' + nodeColor + '" stroke="' + bg + '" stroke-width="1.2" />';
+      // Draw this row's own clean bracket connection directly into the colored role badge:
+      // - Top of chain (erg/bind): rounded ┌── corner going down to next use
+      // - Middle of chain (abs/ins): T-junction ├── incoming color on top/elbow, outgoing color going down
+      // - End of chain (drop/dat): rounded └── corner ending cleanly at the badge (no tail below!)
+      const r = 6;
+      if (hasOwnAbove && hasOwnBelow) {
+        shapes += '<line class="wire" x1="' + cx + '" y1="0" x2="' + cx + '" y2="14" stroke="' + railColor + '" stroke-width="1.8" data-bid="' + bid + '" data-active="' + incomingColor + '" />';
+        shapes += '<line class="wire" x1="' + cx + '" y1="14" x2="' + width + '" y2="14" stroke="' + railColor + '" stroke-width="1.8" data-bid="' + bid + '" data-active="' + incomingColor + '" />';
+        shapes += '<line class="wire" x1="' + cx + '" y1="14" x2="' + cx + '" y2="28" stroke="' + railColor + '" stroke-width="1.8" data-bid="' + bid + '" data-active="' + outgoingColor + '" />';
+      } else if (!hasOwnAbove && hasOwnBelow) {
+        shapes += '<path class="wire" d="M ' + width + ' 14 L ' + (cx + r) + ' 14 Q ' + cx + ' 14 ' + cx + ' ' + (14 + r) + ' L ' + cx + ' 28" fill="none" stroke="' + railColor + '" stroke-width="1.8" data-bid="' + bid + '" data-active="' + outgoingColor + '" />';
+      } else if (hasOwnAbove && !hasOwnBelow) {
+        shapes += '<path class="wire" d="M ' + cx + ' 0 L ' + cx + ' ' + (14 - r) + ' Q ' + cx + ' 14 ' + (cx + r) + ' 14 L ' + width + ' 14" fill="none" stroke="' + railColor + '" stroke-width="1.8" data-bid="' + bid + '" data-active="' + incomingColor + '" />';
       }
 
       return '<svg width="' + width + '" height="28" viewBox="0 0 ' + width + ' 28">' + shapes + '</svg>';
+    }
+
+    function applyHighlight() {
+      const activeId = hoveredBindingId || focusedBindingId;
+      for (const wire of listEl.querySelectorAll('.wire')) {
+        const bid = wire.getAttribute('data-bid');
+        const isActive = Boolean(activeId && bid && bid === activeId);
+        if (isActive) {
+          wire.setAttribute('stroke', wire.getAttribute('data-active') || '#4ADE80');
+          wire.setAttribute('stroke-width', '2.4');
+        } else {
+          wire.setAttribute('stroke', 'var(--rail)');
+          wire.setAttribute('stroke-width', '1.8');
+        }
+      }
     }
 
     function render() {
@@ -401,18 +428,17 @@ export function renderOwnershipGraphHtml(cspSource: string): string {
         const isFocused = !isVerb && focusedBindingId && row.bindingId === focusedBindingId;
         const isDimmed = !isVerb && focusedBindingId && !onlyFocused && row.bindingId !== focusedBindingId;
         const cls = 'row' + (isVerb ? ' verb-row' : '') + (isFocused ? ' focused' : '') + (isDimmed ? ' dimmed' : '');
-        const svg = renderGitLensSvg(row, graphWidth, isCollapsed);
         if (isVerb) {
           const chevron = '<span data-toggle="' + escapeHtml(row.id) + '" style="display:inline-block;width:12px;cursor:pointer;opacity:0.85">' + (isCollapsed ? '▸' : '▾') + '</span>';
           const count = (childCounts.get(row.id) || 0) + ' events';
           return '<div class="' + cls + '" data-idx="' + idx + '">'
-            + '<div class="graph-cell">' + svg + '</div>'
             + '<span class="verb-header" title="' + escapeHtml(row.summary) + '">' + chevron + '<span class="verb-keyword">verb</span><span>' + escapeHtml(row.bindingName) + '</span></span>'
             + '<span class="detail">' + escapeHtml(count) + '</span>'
             + '<span class="state-pill">' + escapeHtml(row.state) + '</span>'
             + '<span class="loc">Ln ' + row.line + ':' + row.character + '</span>'
             + '</div>';
         }
+        const svg = renderGitLensSvg(row, graphWidth);
         return '<div class="' + cls + '" data-idx="' + idx + '">'
           + '<div class="graph-cell">' + svg + '</div>'
           + '<span class="role-pill role-' + escapeHtml(row.role) + '">' + escapeHtml(row.role) + '</span>'
@@ -424,6 +450,17 @@ export function renderOwnershipGraphHtml(cspSource: string): string {
       }).join('');
 
       for (const el of listEl.querySelectorAll('.row')) {
+        const row = filtered[Number(el.dataset.idx)];
+        if (row && row.kind !== 'verb') {
+          el.addEventListener('mouseenter', () => {
+            hoveredBindingId = row.bindingId;
+            applyHighlight();
+          });
+          el.addEventListener('mouseleave', () => {
+            hoveredBindingId = undefined;
+            applyHighlight();
+          });
+        }
         el.addEventListener('click', event => {
           const toggleEl = event.target.closest('[data-toggle]');
           if (toggleEl) {
@@ -437,7 +474,6 @@ export function renderOwnershipGraphHtml(cspSource: string): string {
             render();
             return;
           }
-          const row = filtered[Number(el.dataset.idx)];
           if (!row) return;
           if (row.kind === 'verb') {
             if (collapsedVerbs.has(row.id)) {
@@ -452,6 +488,7 @@ export function renderOwnershipGraphHtml(cspSource: string): string {
           render();
         });
       }
+      applyHighlight();
     }
 
     vscode.postMessage({ type: 'ready' });

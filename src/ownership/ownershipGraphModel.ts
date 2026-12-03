@@ -43,6 +43,7 @@ export interface BindingSummary {
 export interface LaneRail {
   lane: number;
   color: string;
+  bindingId?: string;
 }
 
 export interface OwnershipEventRow {
@@ -89,17 +90,15 @@ const ZERO_RANGE: LspRange = {
   end: { line: 0, character: 0 },
 };
 
-const TRUNK_COLOR = '#38BDF8';
-const BRANCH_PALETTE = [
-  '#4ADE80',
-  '#FACC15',
-  '#F472B6',
-  '#60A5FA',
-  '#C084FC',
-  '#FB923C',
-  '#2DD4BF',
-  '#A3E635',
-];
+const TRUNK_COLOR = '#21F1A8';
+const ROLE_HEX: Record<OwnershipRole, string> = {
+  verb: '#21F1A8',
+  erg: '#4ADE80',
+  abs: '#60A5FA',
+  ins: '#FACC15',
+  dat: '#F472B6',
+  drop: '#94A3B8',
+};
 
 export function normalizeRole(value: unknown): OwnershipRole {
   const lowered = typeof value === 'string' ? value.toLowerCase() : '';
@@ -380,10 +379,9 @@ export function layoutOwnershipLanes(rows: OwnershipEventRow[]): number {
   const activeSlots = new Map<number, { bindingId: string; color: string }>();
   const bindingLane = new Map<string, number>();
   const bindingColor = new Map<string, string>();
-  let colorCursor = 0;
   let maxLane = 0;
 
-  const allocateLane = (minLane = 1): number => {
+  const allocateLane = (minLane = 0): number => {
     let lane = minLane;
     while (activeSlots.has(lane)) {
       lane += 1;
@@ -391,130 +389,81 @@ export function layoutOwnershipLanes(rows: OwnershipEventRow[]): number {
     return lane;
   };
 
-  const snapshotRails = (includeTrunk: boolean): LaneRail[] => {
+  const snapshotRails = (): LaneRail[] => {
     const rails: LaneRail[] = [];
-    if (includeTrunk) {
-      rails.push({ lane: 0, color: TRUNK_COLOR });
-    }
     for (const [lane, info] of activeSlots.entries()) {
-      rails.push({ lane, color: info.color });
+      rails.push({ lane, color: info.color, bindingId: info.bindingId });
     }
     return rails.sort((a, b) => a.lane - b.lane);
   };
 
-  let inVerbScope = false;
-
   for (let i = 0; i < rows.length; i += 1) {
     const row = rows[i];
-    const nextRow = rows[i + 1];
-    const hasMoreInScope = Boolean(nextRow && nextRow.kind !== 'verb');
 
     if (row.kind === 'verb') {
       activeSlots.clear();
       bindingLane.clear();
-      inVerbScope = true;
       row.lane = 0;
       row.parentLane = 0;
       row.mergeToLane = undefined;
       row.laneColor = TRUNK_COLOR;
       row.railsAbove = [];
-      row.railsBelow = hasMoreInScope ? [{ lane: 0, color: TRUNK_COLOR }] : [];
+      row.railsBelow = [];
       continue;
     }
 
-    const railsAbove = snapshotRails(inVerbScope);
+    const railsAbove = snapshotRails();
 
     if (row.kind === 'bind') {
-      const lane = allocateLane(1);
-      const color = BRANCH_PALETTE[colorCursor % BRANCH_PALETTE.length];
-      colorCursor += 1;
+      const lane = allocateLane(0);
+      const roleColor = ROLE_HEX[row.role] || '#4ADE80';
       const parentLane = row.parentBindingId && bindingLane.has(row.parentBindingId)
         ? bindingLane.get(row.parentBindingId)!
-        : 0;
+        : lane;
+      const incomingColor = row.parentBindingId && bindingColor.has(row.parentBindingId)
+        ? bindingColor.get(row.parentBindingId)!
+        : roleColor;
       bindingLane.set(row.bindingId, lane);
-      bindingColor.set(row.bindingId, color);
+      bindingColor.set(row.bindingId, roleColor);
       row.lane = lane;
       row.parentLane = parentLane;
-      row.laneColor = color;
+      row.laneColor = incomingColor;
       row.railsAbove = railsAbove;
 
       const isLast = lastIndexByBinding.get(row.bindingId) === i;
       if (!isLast) {
-        activeSlots.set(lane, { bindingId: row.bindingId, color });
+        activeSlots.set(lane, { bindingId: row.bindingId, color: roleColor });
       }
       maxLane = Math.max(maxLane, lane);
-      row.railsBelow = snapshotRails(inVerbScope && hasMoreInScope);
+      row.railsBelow = snapshotRails();
       continue;
     }
 
     let ownerLane = bindingLane.get(row.bindingId);
-    let ownerColor = bindingColor.get(row.bindingId);
-    if (ownerLane === undefined || !ownerColor) {
-      ownerLane = allocateLane(1);
-      ownerColor = BRANCH_PALETTE[colorCursor % BRANCH_PALETTE.length];
-      colorCursor += 1;
+    let prevColor = bindingColor.get(row.bindingId);
+    if (ownerLane === undefined || !prevColor) {
+      ownerLane = allocateLane(0);
+      prevColor = ROLE_HEX[row.role] || '#4ADE80';
       bindingLane.set(row.bindingId, ownerLane);
-      bindingColor.set(row.bindingId, ownerColor);
+      bindingColor.set(row.bindingId, prevColor);
     }
+    const nextColor = ROLE_HEX[row.role] || prevColor;
     const isLast = lastIndexByBinding.get(row.bindingId) === i;
 
-    if (row.kind === 'view' || row.kind === 'loan') {
-      // Keep views and loans directly on the owner's own lane (like commits on a Git branch)
-      // so lines never cross over neighboring variable lanes.
-      row.lane = ownerLane;
-      row.parentLane = ownerLane;
-      row.mergeToLane = undefined;
-      row.laneColor = row.kind === 'view' ? '#60A5FA' : '#FACC15';
-      row.railsAbove = railsAbove;
-      if (isLast) {
-        activeSlots.delete(ownerLane);
-      }
-      maxLane = Math.max(maxLane, ownerLane);
-      row.railsBelow = snapshotRails(inVerbScope && hasMoreInScope);
-      continue;
-    }
-
-    if (row.kind === 'transfer' && row.role === 'dat') {
-      // Terminal move: curves out to a rose-pink node and closes the owner lane.
-      row.lane = ownerLane;
-      row.parentLane = ownerLane;
-      row.mergeToLane = undefined;
-      row.laneColor = '#F472B6';
-      row.railsAbove = railsAbove;
-      if (isLast) {
-        activeSlots.delete(ownerLane);
-      }
-      maxLane = Math.max(maxLane, ownerLane);
-      row.railsBelow = snapshotRails(inVerbScope && hasMoreInScope);
-      continue;
-    }
-
-    if (row.kind === 'cleanup' && row.role === 'drop') {
-      // Drop / scope exit: merges back into trunk (lane 0) and frees the lane!
-      row.lane = ownerLane;
-      row.parentLane = ownerLane;
-      row.mergeToLane = inVerbScope ? 0 : undefined;
-      row.laneColor = '#94A3B8';
-      row.railsAbove = railsAbove;
-      if (isLast) {
-        activeSlots.delete(ownerLane);
-      }
-      maxLane = Math.max(maxLane, ownerLane);
-      row.railsBelow = snapshotRails(inVerbScope && hasMoreInScope);
-      continue;
-    }
-
-    // Default event on owner's own lane (e.g. erg pass or endBorrow)
     row.lane = ownerLane;
     row.parentLane = ownerLane;
     row.mergeToLane = undefined;
-    row.laneColor = ownerColor;
+    row.laneColor = prevColor;
     row.railsAbove = railsAbove;
+
+    bindingColor.set(row.bindingId, nextColor);
     if (isLast) {
       activeSlots.delete(ownerLane);
+    } else {
+      activeSlots.set(ownerLane, { bindingId: row.bindingId, color: nextColor });
     }
     maxLane = Math.max(maxLane, ownerLane);
-    row.railsBelow = snapshotRails(inVerbScope && hasMoreInScope);
+    row.railsBelow = snapshotRails();
   }
 
   return Math.max(1, maxLane + 1);

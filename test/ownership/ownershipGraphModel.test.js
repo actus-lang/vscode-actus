@@ -148,5 +148,10 @@ test('source ownership analyzer extracts erg, abs, ins, dat, case dat, and scope
 
   const dropRow = snapshot.rows.find(r => r.kind === 'cleanup' && r.bindingName === 'request_id');
   assert.ok(dropRow);
-  assert.equal(dropRow.mergeToLane, 0, 'scope drop should curve back into verb trunk 0');
+  assert.equal(dropRow.mergeToLane, undefined, 'scope drop ends cleanly at its badge with no trailing line');
+  assert.equal(
+    (dropRow.railsBelow ?? []).some(r => r.bindingId === dropRow.bindingId),
+    false,
+    'dropped binding must not continue below its drop row',
+  );
 });
