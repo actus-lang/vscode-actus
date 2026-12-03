@@ -6,6 +6,7 @@ import { readActusConfiguration } from '../extensionConfiguration';
 import { resolveWorkingActusCommand } from '../toolchain/toolchainManager';
 import {
   buildActusTestArgs,
+  colorizeActusTestOutput,
   discoverMetaTests,
   parseActusTestOutput,
 } from './testDiscovery';
@@ -167,12 +168,12 @@ export class ActusTestController implements vscode.Disposable {
         for (const item of items) {
           run.started(item);
         }
-        run.appendOutput(`$ ${command} ${args.join(' ')}\r\n`);
+        run.appendOutput(`\x1b[36m$ ${command} ${args.join(' ')}\x1b[0m\r\n`);
         const result = await runActusCommand({
           command,
           args,
           cwd,
-          onOutput: (_, chunk) => run.appendOutput(chunk.replace(/\r?\n/g, '\r\n')),
+          onOutput: (_, chunk) => run.appendOutput(colorizeActusTestOutput(chunk)),
         });
         const parsed = parseActusTestOutput(`${result.stdout}\n${result.stderr}`);
         const byName = new Map(parsed.map(entry => [entry.testName, entry]));

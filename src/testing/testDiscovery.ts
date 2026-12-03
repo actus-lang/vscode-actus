@@ -169,3 +169,12 @@ export function buildActusTestArgs(options: ActusTestRunArgsOptions): string[] {
   }
   return args;
 }
+
+export function colorizeActusTestOutput(chunk: string): string {
+  return chunk
+    .replace(/\r?\n/g, '\r\n')
+    .replace(/(test\s+.+?\s+\.\.\.\s+)(ok\b[^\r\n]*)/g, '$1\x1b[32m$2\x1b[0m')
+    .replace(/(test\s+.+?\s+\.\.\.\s+)(FAILED\b[^\r\n]*)/g, '$1\x1b[31m$2\x1b[0m')
+    .replace(/(test result:\s+)(ok\.)/g, '$1\x1b[32m$2\x1b[0m')
+    .replace(/(test result:\s+)(FAILED\.)/g, '$1\x1b[31m$2\x1b[0m');
+}

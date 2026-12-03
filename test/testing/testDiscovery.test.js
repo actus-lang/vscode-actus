@@ -3,6 +3,7 @@ const test = require('node:test');
 
 const {
   buildActusTestArgs,
+  colorizeActusTestOutput,
   discoverMetaTests,
   parseActusTestOutput,
 } = require('../../out/testing/testDiscovery.js');
@@ -64,4 +65,13 @@ test('builds actus test CLI arguments for suite, file, and exact single-test run
     buildActusTestArgs({ filePath: 'tests/math.act', testName: 'test_add', exact: true }),
     ['test', '--file', 'tests/math.act', 'test_add', '--exact'],
   );
+});
+
+test('colorizes ok and FAILED Actus test output lines with ANSI colors', () => {
+  const colored = colorizeActusTestOutput(
+    'test tests::t1 ... ok (10 ms, exit code 0)\ntest tests::t2 ... FAILED (4 ms, exit code 1)\ntest result: ok. 1 passed; 0 failed\n',
+  );
+  assert.match(colored, /\x1b\[32mok \(10 ms, exit code 0\)\x1b\[0m/);
+  assert.match(colored, /\x1b\[31mFAILED \(4 ms, exit code 1\)\x1b\[0m/);
+  assert.match(colored, /test result: \x1b\[32mok\.\x1b\[0m/);
 });
