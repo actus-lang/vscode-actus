@@ -175,9 +175,11 @@
     "build:styles": "tailwindcss -i ./src/ui/command-panel/commandPanel.css -o ./out/ui/command-panel/commandPanel.css --minify",
     "compile": "tsc -p ./",
     "check": "tsc -p ./ --noEmit",
+    "hygiene": "node scripts/check-hygiene.cjs",
     "test": "npm run build && node --test test",
-    "prepackage": "npm run check && npm run build",
-    "package": "vsce package"
+    "verify": "npm run hygiene && npm run check && npm test",
+    "prepackage": "npm run verify",
+    "package": "vsce package --no-dependencies"
   },
   "dependencies": {
     "vscode-languageclient": "^9.0.1"

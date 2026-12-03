@@ -1,0 +1,151 @@
+# Actus VS Code Extension (`vscode-actus`) — Roadmap
+
+> Single source of truth for planned and completed work on the Actus VS Code extension.
+> Each completed item is checked off (`[x]`) with a short note so we never lose track or redo finished work.
+
+## Engineering & Quality Rules
+
+- **Workspace boundary:** All changes live in `vscode-actus`. The `actus` compiler repository is strictly **read-only** and serves as the source of truth for syntax, CLI, LSP, and release contracts.
+- **Modularity & cleanliness:** Keep modules small, single-responsibility, and strictly typed (`tsc --noEmit`). No dead code, no committed build artifacts (`out/`, `*.vsix`).
+- **Verification before done:** Every phase must pass typecheck, lint/format, build, and automated unit tests (and CI workflows once enabled).
+- **Conventional Commits:** `feat(...)`, `fix(...)`, `ci(...)`, `docs(...)`, `refactor(...)`, `test(...)`, `chore(...)`.
+
+---
+
+## Phase 0 — Baseline, Git Cleanup & Audit
+
+- [x] Verify `feat/phase-17-workspace-integration` (9 commits ahead of `main`): clean working tree, `npm run check` passes, `npm test` passes (15/15).
+- [x] Fast-forward merge `feat/phase-17-workspace-integration` into `main` (`c7f12aa..4a0dc54`).
+- [x] Audit `actus` compiler capabilities (read-only): lexer tokens (`src/lexer/token.rs`), CLI commands (`src/cli/dispatch.rs`), LSP contract & custom endpoints (`actus/memoryGraph`, `actus/semanticModel`, `actus/run`), and release archives (`scripts/install.sh`, `scripts/install.ps1`).
+- [x] Create `ROADMAP.md` to track all phases and completed milestones.
+
+---
+
+## Phase 1 — Project Hygiene & GitHub Workflows (CI/CD)
+
+- [x] Clean up repository hygiene (`.vscodeignore` trimmed to ship only bundled `out/extension.js` + CSS + metadata, `.editorconfig` added, strict `tsconfig.json` unused/return checks enabled, `package.json` `hygiene`/`verify`/`package` scripts).
+- [x] Add automated hygiene guard (`scripts/check-hygiene.cjs` enforcing 600 code-line module limit, JSON validity, and trailing-whitespace checks).
+- [x] Add `.github/workflows/ci.yml`:
+  - Runs on `push` to `main` and all `pull_request`s.
+  - Matrix across `ubuntu-latest`, `macos-latest`, `windows-latest`.
+  - Enforces: `npm ci`, `npm run verify` (`hygiene` + `check` + `build` + `test`), and VSIX packaging + content verification (`npx vsce ls`).
+- [x] Add `.github/workflows/release.yml`:
+  - Triggered on version tags (`v*`).
+  - Validates tag matches `package.json` version, runs full checks, builds `.vsix`, attaches `.vsix` + `SHA256SUMS` to GitHub Release, and supports optional VS Code Marketplace publishing via `VSCE_PAT`.
+
+---
+
+## Phase 2 — Automatic Actus Toolchain Installer & Manager
+
+- [ ] Implement compiler discovery chain:
+  1. Explicit `actus.lsp.path` setting (if user customized it)
+  2. Workspace local debug build (developer workflow)
+  3. System `PATH` (`actus` / `actus.exe`)
+  4. Standard Actus home (`~/.actus/current/bin/actus` or `%LOCALAPPDATA%\Actus\current\bin\actus.exe`)
+  5. Extension-managed toolchain in `context.globalStorageUri`
+- [ ] Implement automatic Actus toolchain installer (compatible with official `https://actus-lang.org/install.sh` & `https://actus-lang.org/install.ps1` layout and `https://github.com/actus-lang/actus` releases):
+  - Resolve latest release tag from `/releases/latest` (or pinned version from settings).
+  - Map platform/arch to official archives:
+    - Linux x86-64: `actus-<ver>-x86_64-unknown-linux-gnu.tar.xz`
+    - macOS arm64: `actus-<ver>-aarch64-apple-darwin.tar.xz`
+    - Windows x86-64: `actus-<ver>-x86_64-pc-windows-msvc.zip`
+  - Download `SHA256SUMS` and verify archive SHA-256 checksum before extraction.
+  - Atomic staging (`toolchains/<name>` + `current` link) + smoke check (`actus --version`) before activating installed toolchain, matching the official `actus-lang.org` installer layout so CLI and VS Code share the same toolchain cleanly.
+  - Show VS Code progress notification with cancellation support (plus fallback manual instructions for `actus-lang.org/install.sh` and `actus-lang.org/install.ps1`).
+- [ ] Inject managed toolchain `bin` directory into VS Code integrated terminals via `context.environmentVariableCollection`.
+- [ ] Add settings & commands:
+  - `actus.toolchain.autoDownload` (`auto` | `prompt` | `off`)
+  - `actus.toolchain.version` (`latest` or explicit semver)
+  - `Actus: Install / Update Toolchain`
+  - `Actus: Check Toolchain Version`
+  - Non-intrusive update notification when a newer Actus release is available.
+- [ ] Unit tests for platform mapping, `SHA256SUMS` parsing/verification, discovery precedence, and staging/rollback logic.
+
+---
+
+## Phase 3 — Language Syntax, Grammar, Semantic Styling & Snippets
+
+- [ ] Synchronize `syntaxes/actus.tmLanguage.json` with `actus/src/lexer/token.rs`:
+  - Keywords: add `else`, `for`, `repeat`, `in`, `const`, `ref`, `serialize`, `true`, `false`.
+  - Comments: add `#` line comments alongside existing comment/docstring rules.
+  - Literals: float literals and numeric type suffixes (`u8`..`u128`, `i8`..`i128`, `f32`, `f64`).
+  - Operators: `::`, `..`, `?`, wrapping/saturating arithmetic (`+%`, `-%`, `*%`, `+|`, `-|`, `*|` and compound assignment forms).
+- [ ] Update `language-configuration.json` (comment toggling, bracket/quote auto-closing, `"""` docstring handling, indentation & folding rules).
+- [ ] Add semantic token color defaults (`configurationDefaults`) for all 12 Actus LSP semantic token types:
+  - `ownership-erg`, `ownership-abs`, `ownership-dat`, `ownership-ins`
+  - `pack-keyword`, `pack-name`, `pack-field`, `intrinsic`, `boolean`, `operator`, `type`, `number`, and modifier `inactive-target`.
+- [ ] Create `snippets/actus.json` with idiomatic ergative Actus snippets (`verb`, `struct`, `enum`, `pack`, `case`, `meta test`, `"""` docstring block, `Result`/`Option` handling).
+- [ ] Add grammar tokenization regression tests.
+
+---
+
+## Phase 4 — LSP Contract Sync, `actus explain` & `actus fix`
+
+- [ ] Sync `src/protocolContract.ts` and LSP client with `actus/src/lsp/protocol/session.rs`:
+  - Advertise `'memoryGraph'` capability alongside existing capabilities.
+  - Verify full support for `definition`, `declaration`, `typeDefinition`, `implementation`, `references`, `documentSymbol`, `workspaceSymbol`, `callHierarchy`, `hover`, `completion`, `signatureHelp`, `rename`, `codeAction` (`quickfix`, `source.format`, `source.organizeImports`), `codeLens`, `formatting`, `rangeFormatting`, and `actus/run`.
+- [ ] Format-on-save support and clean `actus fmt` integration.
+- [ ] **`actus explain` integration:**
+  - Command `Actus: Explain Diagnostic` (works from cursor diagnostic or manual `E####` input).
+  - Code Action / link on diagnostics with `E####` codes to open the full `actus explain E####` explanation in a clean VS Code Markdown/Webview panel.
+- [ ] **`actus fix` integration:**
+  - Command `Actus: Apply Safe Fixes` (`actus fix`) with preview/feedback and workspace refresh.
+
+---
+
+## Phase 5 — Ownership Chain Graph (Bottom Panel, GitLens Style)
+
+- [ ] Contribute a dedicated bottom panel container/view (`viewsContainers.panel` → **Actus Ownership**, alongside Terminal / Problems / Output).
+- [ ] Query `actus/memoryGraph` (and `actus/semanticModel`) from the active `.act` document via the LSP client, handling `available` / `partial` / `stale` / `unavailable` states cleanly.
+- [ ] Build a modern **GitLens-inspired Webview UI**:
+  - **Visual Ownership Graph + Transition Table:** SVG/Canvas lane graph on the left showing each binding's lifecycle (`erg` created → `abs` view → `ins` loan → `dat` move → `drop` cleanup) paired with clean metadata rows (variable, role badge, state: `active`/`frozen`/`suspended`/`moved`/`dropped`, line/column).
+  - **Distinct color-coded role badges:** `erg`, `abs`, `ins`, `dat`, `drop` respecting VS Code light/dark/high-contrast themes.
+  - **Live editor cursor sync:** Placing the cursor on a binding highlights/focuses its full ownership chain (where it came from, where it goes, where it is frozen/suspended/moved/dropped).
+  - **Click-to-navigate:** Clicking any node or transition jumps to and highlights the exact span in the editor.
+  - **Toolbar controls:** Search by variable name, filter by role (`erg`/`abs`/`ins`/`dat`), toggle "Focused Variable" vs "All Bindings in File", refresh button.
+- [ ] Unit tests for graph data transformation, chain tracing, filtering, and stale-state handling.
+
+---
+
+## Phase 6 — CLI Surface, Task Provider & Problem Matcher
+
+- [ ] Expand CLI command registry to cover new Actus commands: `init`, `fix`, `explain`, `conformance`, `publish`, `version`, plus `--format json` and strict mode options.
+- [ ] Implement VS Code **Task Provider** (`type: "actus"`) for `tasks.json` (`check`, `build`, `run`, `test`, `fmt`, `fix`, `conformance`).
+- [ ] Contribute `$actus` **Problem Matcher** so compiler diagnostics from terminal tasks appear in the VS Code Problems panel with clickable file/line/column links.
+
+---
+
+## Phase 7 — Native Test Explorer (`meta test`)
+
+- [ ] Implement VS Code **Testing API** (`vscode.tests.createTestController`) for Actus `meta test` verbs:
+  - Discover `meta test` verbs across the workspace.
+  - Run individual tests, file tests, or full suite via `actus test` (using machine-readable `--format json` output where available).
+  - Show pass/fail/duration status in the Test Explorer tree, gutter icons, and rich failure output.
+
+---
+
+## Phase 8 — Modern UI/UX Polish & Developer Extras
+
+- [ ] Interactive **Status Bar** item showing Actus toolchain version, LSP health, active `target` / `profile` / `features`, with one-click Quick Pick switchers.
+- [ ] Upgrade Activity Bar **Actus Commands** workspace panel with newly added commands and toolchain status.
+- [ ] Interactive **New Project Wizard** (`Actus: New` — project name, `--runtime core|std`, `--no-git`, optional open in new window).
+- [ ] `Actus.toml` JSON Schema contribution for validation and autocompletion in manifest files.
+- [ ] `actus mcp` helper command / configuration snippet for AI editor MCP integration.
+
+---
+
+## Phase 9 — Final Verification, Documentation & Release Polish
+
+- [ ] Comprehensive unit & integration test suite covering all new modules.
+- [ ] Update `README.md` (feature showcase, screenshots/GIFs of Ownership Graph & auto-installer, configuration reference) and create `CHANGELOG.md`.
+- [ ] Verify clean `.vsix` packaging (`npm run package`) and fresh-install smoke test on a clean VS Code profile.
+- [ ] Bump version and cut release via GitHub Actions.
+
+---
+
+## Completed Work Log
+
+| Date | Phase | Summary | Commit / Ref |
+| --- | --- | --- | --- |
+| 2026-12-03 | Phase 0 | Verified & fast-forward merged `feat/phase-17-workspace-integration` into `main` (15/15 tests passing); audited `actus` compiler; created `ROADMAP.md`. | `4a0dc54` + `ROADMAP.md` |
+| 2026-12-03 | Phase 1 | Hardened `.vscodeignore` (VSIX down to 9 exact files), added `.editorconfig`, strict `tsconfig.json` flags, `scripts/check-hygiene.cjs`, and `.github/workflows/ci.yml` + `release.yml`. | Phase 1 |
