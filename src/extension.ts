@@ -19,6 +19,7 @@ import { runActusCommand } from './commands/commandExecution';
 import { detectWorkspaceKind, hasDefaultEntry } from './commands/workspaceState';
 import { ActusCommandFeedback } from './ui/editor-feedback/commandFeedback';
 import { validateLanguageServerContract } from './compatibility/packageContract';
+import { ACTUS_EXPLAIN_SCHEME, ActusExplainProvider } from './diagnostics/explainProvider';
 import {
   buildResolutionContext,
   checkActusToolchainVersion,
@@ -34,6 +35,7 @@ export function activate(context: vscode.ExtensionContext): void {
   const diagnostics = vscode.languages.createDiagnosticCollection('actus');
   const statusView = new ActusStatusView();
   const commandFeedback = new ActusCommandFeedback();
+  const explainProvider = new ActusExplainProvider();
   const commandPanel = new ActusCommandPanel(context.extensionUri, async id => {
     commandPanel.setBusy(id);
     try {
@@ -54,6 +56,18 @@ export function activate(context: vscode.ExtensionContext): void {
     (id: ActusCommandId) => executeActusCommand(id, context, output, diagnostics, commandFeedback),
   ));
   context.subscriptions.push(
+    explainProvider,
+    vscode.workspace.registerTextDocumentContentProvider(ACTUS_EXPLAIN_SCHEME, explainProvider),
+    vscode.languages.registerCodeActionsProvider(
+      actusDocumentSelector(),
+      explainProvider,
+      { providedCodeActionKinds: [vscode.CodeActionKind.QuickFix] },
+    ),
+    vscode.commands.registerCommand('actus.explainDiagnostic', async (code?: string) => {
+      const configuration = readActusConfiguration();
+      const command = resolveActusCommand(buildResolutionContext(context, configuration));
+      await explainProvider.explainDiagnostic(command, configuration.workspaceFolder?.uri.fsPath, code);
+    }),
     vscode.commands.registerCommand('actus.installToolchain', async () => {
       const installed = await runGuidedToolchainInstall(context, readActusConfiguration(), output);
       if (installed) {

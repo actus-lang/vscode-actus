@@ -16,5 +16,6 @@ test('initialization options advertise the versioned Actus contract', () => {
   assert.equal(options.actus.protocolVersion, ACTUS_LSP_PROTOCOL_VERSION);
   assert.equal(options.actus.schemaVersion, ACTUS_LSP_SCHEMA_VERSION);
   assert.ok(options.actus.capabilities.includes('semanticModel'));
+  assert.ok(options.actus.capabilities.includes('memoryGraph'));
   assert.ok(options.actus.capabilities.includes('sourceWorkflow'));
 });

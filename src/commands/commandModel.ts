@@ -4,6 +4,7 @@ export type ActusCommandId =
   | 'build'
   | 'run'
   | 'test'
+  | 'fix'
   | 'fmt'
   | 'fmt-check'
   | 'watch'
@@ -25,6 +26,7 @@ const COMMANDS: ActusCommandEntry[] = [
   { id: 'build', label: 'Build', description: 'Build an artifact' },
   { id: 'run', label: 'Run', description: 'Build and run a program' },
   { id: 'test', label: 'Test', description: 'Run project tests' },
+  { id: 'fix', label: 'Fix', description: 'Apply safe diagnostic fixes' },
   { id: 'fmt', label: 'Format', description: 'Format Actus sources' },
   { id: 'fmt-check', label: 'Fmt Check', description: 'Check only; do not modify' },
   { id: 'watch', label: 'Watch', description: 'Run one watch cycle' },
@@ -42,6 +44,7 @@ export function commandArguments(id: ActusCommandId, sourcePath?: string): strin
   if (id === 'check' || id === 'build' || id === 'run') {
     return sourcePath ? [id, sourcePath] : [id];
   }
+  if (id === 'fix') return sourcePath ? ['fix', sourcePath] : ['fix'];
   if (id === 'fmt') return sourcePath ? ['fmt', sourcePath] : ['fmt'];
   if (id === 'fmt-check') return sourcePath ? ['fmt', sourcePath, '--check'] : ['fmt', '--check'];
   if (id === 'watch') return ['watch', '--once'];

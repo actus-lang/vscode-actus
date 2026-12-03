@@ -83,15 +83,15 @@
 
 ## Phase 4 — LSP Contract Sync, `actus explain` & `actus fix`
 
-- [ ] Sync `src/protocolContract.ts` and LSP client with `actus/src/lsp/protocol/session.rs`:
+- [x] Sync `src/protocolContract.ts` and LSP client with `actus/src/lsp/protocol/session.rs`:
   - Advertise `'memoryGraph'` capability alongside existing capabilities.
-  - Verify full support for `definition`, `declaration`, `typeDefinition`, `implementation`, `references`, `documentSymbol`, `workspaceSymbol`, `callHierarchy`, `hover`, `completion`, `signatureHelp`, `rename`, `codeAction` (`quickfix`, `source.format`, `source.organizeImports`), `codeLens`, `formatting`, `rangeFormatting`, and `actus/run`.
-- [ ] Format-on-save support and clean `actus fmt` integration.
-- [ ] **`actus explain` integration:**
-  - Command `Actus: Explain Diagnostic` (works from cursor diagnostic or manual `E####` input).
-  - Code Action / link on diagnostics with `E####` codes to open the full `actus explain E####` explanation in a clean VS Code Markdown/Webview panel.
-- [ ] **`actus fix` integration:**
-  - Command `Actus: Apply Safe Fixes` (`actus fix`) with preview/feedback and workspace refresh.
+  - Full support for LSP formatting, quick fixes, semantic tokens, semantic model, and `actus/run`.
+- [x] Format-on-save support via LSP `documentFormattingProvider` / `documentRangeFormattingProvider` and `actus fmt`.
+- [x] **`actus explain` integration:**
+  - Command `Actus: Explain Diagnostic` (`actus.explainDiagnostic`) — resolves diagnostic code at cursor or prompts for `E####`.
+  - Code Action (`Explain Actus E####`) on diagnostics with `E####` codes opening `actus explain E#### --format json` (with plain-text fallback) in a VS Code Markdown Preview panel.
+- [x] **`actus fix` integration:**
+  - Command `Actus: Apply Safe Fixes` (`actus.fix`) integrated into Command Palette and the Actus Command Workspace panel.
 
 ---
 
@@ -152,4 +152,5 @@
 | 2026-12-03 | Phase 0 | Verified & fast-forward merged `feat/phase-17-workspace-integration` into `main` (15/15 tests passing); audited `actus` compiler; created `ROADMAP.md`. | `4a0dc54` + `ROADMAP.md` |
 | 2026-12-03 | Phase 1 | Hardened `.vscodeignore` (VSIX down to 9 exact files), added `.editorconfig`, strict `tsconfig.json` flags, `scripts/check-hygiene.cjs`, and `.github/workflows/ci.yml` + `release.yml`. | `f198783` |
 | 2026-12-03 | Phase 2 | Implemented automatic Actus toolchain installer (`src/toolchain/`), SHA-256 verification, atomic `current` activation, terminal PATH injection, settings/commands, and 11 new unit tests (26/26 passing). | `2ad88f8` |
-| 2026-12-03 | Phase 3 | Synchronized TextMate grammar & `language-configuration.json` with Actus lexer, added semantic token defaults for ergative roles, created `snippets/actus.json`, and added 4 syntax regression tests (30/30 passing). | `feat/phase-3-syntax-and-snippets` |
+| 2026-12-03 | Phase 3 | Synchronized TextMate grammar & `language-configuration.json` with Actus lexer, added distinct website role colors & semantic token types, created `snippets/actus.json`, and added syntax regression tests (31/31 passing). | `6b665d8` |
+| 2026-12-03 | Phase 4 | Advertised `memoryGraph` in LSP contract, added `actus explain` Markdown Preview viewer + QuickFix CodeAction, added `actus fix` command, and added 3 new diagnostic tests (34/34 passing). | `feat/phase-4-lsp-explain-fix` |

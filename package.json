@@ -107,6 +107,11 @@
         "enablement": "actus.command.project.enabled"
       },
       {
+        "command": "actus.fix",
+        "title": "Actus: Apply Safe Fixes",
+        "enablement": "actus.command.project.enabled"
+      },
+      {
         "command": "actus.fmt",
         "title": "Actus: Format",
         "enablement": "actus.command.project.enabled"
@@ -129,6 +134,10 @@
       {
         "command": "actus.executeCommand",
         "title": "Actus: Execute Command"
+      },
+      {
+        "command": "actus.explainDiagnostic",
+        "title": "Actus: Explain Diagnostic"
       },
       {
         "command": "actus.installToolchain",

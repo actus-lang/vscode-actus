@@ -13,6 +13,7 @@ const ACTUS_CAPABILITIES = [
   'hover',
   'semanticTokens',
   'semanticModel',
+  'memoryGraph',
   'formatting',
 ] as const;
 
