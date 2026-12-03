@@ -23,6 +23,8 @@ import { ActusOwnershipPanel, OWNERSHIP_GRAPH_VIEW_ID } from './ownership/owners
 import { ActusTaskProvider } from './tasks/actusTaskProvider';
 import { ACTUS_TASK_TYPE } from './tasks/taskDefinitions';
 import { ActusTestController } from './testing/actusTestController';
+import { ActusStatusBar } from './ui/statusBar';
+import { copyMcpConfig, runNewProjectWizard } from './commands/projectWizard';
 import {
   checkActusToolchainVersion,
   ensureActusToolchain,
@@ -37,6 +39,7 @@ export function activate(context: vscode.ExtensionContext): void {
   const output = vscode.window.createOutputChannel('Actus Language Server');
   const diagnostics = vscode.languages.createDiagnosticCollection('actus');
   const statusView = new ActusStatusView();
+  const statusBar = new ActusStatusBar();
   const commandFeedback = new ActusCommandFeedback();
   const explainProvider = new ActusExplainProvider();
   const ownershipPanel = new ActusOwnershipPanel(() => client);
@@ -60,6 +63,7 @@ export function activate(context: vscode.ExtensionContext): void {
     (id: ActusCommandId) => executeActusCommand(id, context, output, diagnostics, commandFeedback),
   ));
   context.subscriptions.push(
+    statusBar,
     vscode.tasks.registerTaskProvider(ACTUS_TASK_TYPE, new ActusTaskProvider(context)),
     new ActusTestController(context),
     ownershipPanel,
@@ -70,6 +74,22 @@ export function activate(context: vscode.ExtensionContext): void {
       await vscode.commands.executeCommand('workbench.view.extension.actusOwnership');
       await ownershipPanel.refreshNow();
     }),
+    vscode.commands.registerCommand('actus.createProject', async () => {
+      const command = resolveWorkingActusCommand(context, readActusConfiguration(), output);
+      await runNewProjectWizard(command, output);
+    }),
+    vscode.commands.registerCommand('actus.copyMcpConfig', async () => {
+      const command = resolveWorkingActusCommand(context, readActusConfiguration(), output);
+      await copyMcpConfig(command);
+    }),
+    vscode.commands.registerCommand('actus.openQuickMenu', () =>
+      statusBar.openQuickMenu({
+        onRestartServer: () => queueRestart(context, output, statusView, statusBar, 'manual restart'),
+        onShowOwnershipGraph: () => void vscode.commands.executeCommand('actus.showOwnershipGraph'),
+        onCheckToolchain: () => void vscode.commands.executeCommand('actus.checkToolchainVersion'),
+        onCopyMcpConfig: () => void vscode.commands.executeCommand('actus.copyMcpConfig'),
+      }),
+    ),
     explainProvider,
     vscode.workspace.registerTextDocumentContentProvider(ACTUS_EXPLAIN_SCHEME, explainProvider),
     vscode.languages.registerCodeActionsProvider(
@@ -85,12 +105,12 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand('actus.installToolchain', async () => {
       const installed = await runGuidedToolchainInstall(context, readActusConfiguration(), output);
       if (installed) {
-        queueRestart(context, output, statusView, 'toolchain installed or updated');
+        queueRestart(context, output, statusView, statusBar, 'toolchain installed or updated');
       }
     }),
     vscode.commands.registerCommand('actus.checkToolchainVersion', () =>
       checkActusToolchainVersion(context, readActusConfiguration(), output, () => {
-        queueRestart(context, output, statusView, 'toolchain updated');
+        queueRestart(context, output, statusView, statusBar, 'toolchain updated');
       }),
     ),
   );
@@ -112,14 +132,14 @@ export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(
     vscode.workspace.onDidChangeConfiguration(event => {
       if (event.affectsConfiguration('actus')) {
-        queueRestart(context, output, statusView, 'configuration changed');
+        queueRestart(context, output, statusView, statusBar, 'configuration changed');
       }
     }),
     vscode.workspace.onDidChangeWorkspaceFolders(() => {
-      queueRestart(context, output, statusView, 'workspace folders changed');
+      queueRestart(context, output, statusView, statusBar, 'workspace folders changed');
     }),
     vscode.workspace.onDidGrantWorkspaceTrust(() => {
-      queueRestart(context, output, statusView, 'workspace trust changed');
+      queueRestart(context, output, statusView, statusBar, 'workspace trust changed');
       void refreshWorkspace();
     }),
     vscode.workspace.onDidCreateFiles(refreshWorkspace),
@@ -152,7 +172,7 @@ export function activate(context: vscode.ExtensionContext): void {
     detail: 'Preparing language server',
   });
   lifecycle.enqueue(async () => {
-    await startClient(context, output, statusView);
+    await startClient(context, output, statusView, statusBar);
     ownershipPanel.scheduleRefresh(100);
   });
 }
@@ -243,12 +263,13 @@ function queueRestart(
   context: vscode.ExtensionContext,
   output: vscode.OutputChannel,
   statusView: ActusStatusView,
+  statusBar: ActusStatusBar,
   reason: string,
 ): void {
   lifecycle.enqueue(async () => {
     output.appendLine(`restarting Actus language server: ${reason}`);
     await stopClient();
-    await startClient(context, output, statusView);
+    await startClient(context, output, statusView, statusBar);
   });
 }
 
@@ -256,40 +277,30 @@ async function startClient(
   context: vscode.ExtensionContext,
   output: vscode.OutputChannel,
   statusView: ActusStatusView,
+  statusBar: ActusStatusBar,
 ): Promise<void> {
   const configuration = readActusConfiguration();
+  const reportStatus = (
+    state: 'starting' | 'ready' | 'unavailable',
+    compilerPath: string,
+    detail: string,
+    version?: string,
+  ) => {
+    statusView.setSnapshot({ state, compilerPath, target: configuration.target, detail });
+    statusBar.update({ state, version, profile: configuration.profile, target: configuration.target, detail });
+  };
   if (!vscode.workspace.isTrusted) {
-    statusView.setSnapshot({
-      state: 'unavailable',
-      compilerPath: configuration.compilerPath,
-      target: configuration.target,
-      detail: 'Workspace trust is required',
-    });
+    reportStatus('unavailable', configuration.compilerPath, 'Workspace trust is required');
     output.appendLine('Actus language server unavailable in an untrusted workspace');
     return;
   }
-  statusView.setSnapshot({
-    state: 'starting',
-    compilerPath: configuration.compilerPath,
-    target: configuration.target,
-    detail: 'Resolving Actus toolchain',
-  });
+  reportStatus('starting', configuration.compilerPath, 'Resolving Actus toolchain');
   const toolchain = await ensureActusToolchain(context, configuration, output);
   if (!toolchain.available) {
-    statusView.setSnapshot({
-      state: 'unavailable',
-      compilerPath: toolchain.command,
-      target: configuration.target,
-      detail: 'Actus compiler not found — run "Actus: Install / Update Toolchain"',
-    });
+    reportStatus('unavailable', toolchain.command, 'Actus compiler not found — run "Actus: Install / Update Toolchain"');
     return;
   }
-  statusView.setSnapshot({
-    state: 'starting',
-    compilerPath: toolchain.command,
-    target: configuration.target,
-    detail: 'Starting compiler-backed server',
-  });
+  reportStatus('starting', toolchain.command, 'Starting compiler-backed server');
   const nextClient = createClient(toolchain.command, configuration, output);
   client = nextClient;
   try {
@@ -300,31 +311,17 @@ async function startClient(
       if (client === nextClient) {
         client = undefined;
       }
-      statusView.setSnapshot({
-        state: 'unavailable',
-        compilerPath: toolchain.command,
-        target: configuration.target,
-        detail: compatibilityError,
-      });
+      reportStatus('unavailable', toolchain.command, compatibilityError);
       output.appendLine(`Actus language server compatibility check failed: ${compatibilityError}`);
       return;
     }
-    statusView.setSnapshot({
-      state: 'ready',
-      compilerPath: toolchain.command,
-      target: configuration.target,
-      detail: 'Compiler-backed features are available',
-    });
+    const serverVersion = nextClient.initializeResult?.serverInfo?.version;
+    reportStatus('ready', toolchain.command, 'Compiler-backed features are available', serverVersion);
   } catch (error) {
     if (client === nextClient) {
       client = undefined;
     }
-    statusView.setSnapshot({
-      state: 'unavailable',
-      compilerPath: toolchain.command,
-      target: configuration.target,
-      detail: `Server start failed: ${String(error)}`,
-    });
+    reportStatus('unavailable', toolchain.command, `Server start failed: ${String(error)}`);
     output.appendLine(`failed to start Actus language server: ${String(error)}`);
   }
 }

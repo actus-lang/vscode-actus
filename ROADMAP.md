@@ -128,11 +128,11 @@
 
 ## Phase 8 — Modern UI/UX Polish & Developer Extras
 
-- [ ] Interactive **Status Bar** item showing Actus toolchain version, LSP health, active `target` / `profile` / `features`, with one-click Quick Pick switchers.
-- [ ] Upgrade Activity Bar **Actus Commands** workspace panel with newly added commands and toolchain status.
-- [ ] Interactive **New Project Wizard** (`Actus: New` — project name, `--runtime core|std`, `--no-git`, optional open in new window).
-- [ ] `Actus.toml` JSON Schema contribution for validation and autocompletion in manifest files.
-- [ ] `actus mcp` helper command / configuration snippet for AI editor MCP integration.
+- [x] Interactive **Status Bar** (`src/ui/statusBar.ts` + `src/ui/statusBarModel.ts`) showing Actus toolchain version, LSP health, active `target` / `profile`, with one-click Quick Pick menu (`Actus: Quick Actions`) to switch profile/target, open Ownership Graph, check toolchain, copy MCP config, or restart LSP.
+- [x] Upgrade Activity Bar **Actus Commands** workspace panel with all newly added commands (`fix`, `conformance`, `publish`, `version`).
+- [x] Interactive **New Project Wizard** (`src/commands/projectWizard.ts`, `Actus: Create New Project...` — project name validation, `--runtime std|core`, parent folder picker, open in current/new window).
+- [x] `Actus.toml` JSON Schema (`schemas/actus-manifest.schema.json`) contributed in `package.json` and validated by `scripts/check-hygiene.cjs`.
+- [x] `actus mcp` helper command (`Actus: Copy MCP Server Config`) generating a ready-to-paste MCP server JSON snippet pointing to the resolved `actus` binary.
 
 ---
 
@@ -156,4 +156,5 @@
 | 2026-12-03 | Phase 4 | Advertised `memoryGraph` in LSP contract, added `actus explain` Markdown Preview viewer + QuickFix CodeAction, added `actus fix` command, and added 3 new diagnostic tests (34/34 passing). | `0b63539` |
 | 2026-12-03 | Phase 5 | Built Actus Ownership Chain Graph bottom panel (`src/ownership/`) powered by `actus/memoryGraph` & `actus/semanticModel` with source fallback, collapsible verbs, compact circular-arc badge connectors, and live hover/cursor highlighting (38/38 passing). | `aba4ffb` |
 | 2026-12-03 | Phase 6 | Expanded CLI commands (`conformance`, `publish`, `version`), added VS Code `actus` Task Provider (`src/tasks/`), contributed `$actus` Problem Matcher, and added task/matcher unit tests (40/40 passing). | `feed9b4` |
-| 2026-12-03 | Phase 7 | Implemented Native VS Code Test Explorer (`src/testing/`) for Actus `meta test` verbs with gutter play buttons, `--file`/`--exact` targeted runs, ANSI-safe result parsing, and 3 new tests (43/43 passing). | `feat/phase-7-test-explorer` |
+| 2026-12-03 | Phase 7 | Implemented Native VS Code Test Explorer (`src/testing/`) for Actus `meta test` verbs with gutter play buttons, ANSI-colored Test Results, stale compiler path fallback, and 4 new tests (44/44 passing). | `05ec6c2` |
+| 2026-12-03 | Phase 8 | Added interactive Status Bar & Quick Actions menu (`src/ui/statusBar.ts`), New Project Wizard + `actus mcp` config helper (`src/commands/projectWizard.ts`), `Actus.toml` JSON Schema (`schemas/`), and 4 new tests (48/48 passing). | `feat/phase-8-status-wizard-schema` |

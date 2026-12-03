@@ -56,6 +56,21 @@
         "path": "./snippets/actus.json"
       }
     ],
+    "jsonValidation": [
+      {
+        "fileMatch": "Actus.toml",
+        "url": "./schemas/actus-manifest.schema.json"
+      }
+    ],
+    "icons": {
+      "actus-logo": {
+        "description": "Actus programming language logo",
+        "default": {
+          "fontPath": "./images/actus-icons.woff",
+          "fontCharacter": "\\e001"
+        }
+      }
+    },
     "viewsContainers": {
       "activitybar": [
         {
@@ -170,6 +185,18 @@
       {
         "command": "actus.showOwnershipGraph",
         "title": "Actus: Show Ownership Chain Graph"
+      },
+      {
+        "command": "actus.createProject",
+        "title": "Actus: Create New Project..."
+      },
+      {
+        "command": "actus.copyMcpConfig",
+        "title": "Actus: Copy MCP Server Config"
+      },
+      {
+        "command": "actus.openQuickMenu",
+        "title": "Actus: Quick Actions"
       },
       {
         "command": "actus.installToolchain",

@@ -10,6 +10,7 @@ const JSON_FILES = [
   'tsconfig.json',
   'language-configuration.json',
   'syntaxes/actus.tmLanguage.json',
+  'schemas/actus-manifest.schema.json',
 ];
 
 function walkFiles(dir, predicate, results = []) {

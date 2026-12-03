@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://actus-lang.org/schemas/actus-manifest.schema.json",
+  "title": "Actus Project Manifest (Actus.toml)",
+  "description": "Configuration manifest for an Actus package or application.",
+  "type": "object",
+  "required": ["package"],
+  "properties": {
+    "package": {
+      "type": "object",
+      "description": "Package identity and entry point metadata.",
+      "required": ["name", "version"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$",
+          "description": "Unique package name."
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+",
+          "description": "Semantic version of the package (e.g. 0.1.0)."
+        },
+        "edition": {
+          "type": "string",
+          "description": "Actus language edition (e.g. alpha)."
+        },
+        "entry": {
+          "type": "string",
+          "description": "Entry module name (default: main)."
+        },
+        "description": {
+          "type": "string",
+          "description": "Short package summary."
+        },
+        "license": {
+          "type": "string",
+          "description": "SPDX license identifier."
+        }
+      },
+      "additionalProperties": true
+    },
+    "build": {
+      "type": "object",
+      "description": "Compiler, runtime, and build profile settings.",
+      "properties": {
+        "runtime": {
+          "type": "string",
+          "enum": ["std", "core"],
+          "description": "Runtime profile: std (hosted) or core (freestanding)."
+        },
+        "profile": {
+          "type": "string",
+          "enum": ["debug", "release"],
+          "description": "Default build profile."
+        },
+        "backend": {
+          "type": "string",
+          "enum": ["llvm", "cranelift"],
+          "description": "Code generation backend."
+        },
+        "target": {
+          "type": "string",
+          "description": "Target triple (e.g. host, x86_64-unknown-linux-gnu, thumbv7em-none-eabihf)."
+        }
+      },
+      "additionalProperties": true
+    },
+    "dependencies": {
+      "type": "object",
+      "description": "Package dependencies keyed by module name.",
+      "additionalProperties": {
+        "oneOf": [
+          { "type": "string" },
+          {
+            "type": "object",
+            "properties": {
+              "version": { "type": "string" },
+              "path": { "type": "string" }
+            },
+            "additionalProperties": true
+          }
+        ]
+      }
+    },
+    "features": {
+      "type": "object",
+      "description": "Optional compile-time feature flags.",
+      "additionalProperties": {
+        "type": "array",
+        "items": { "type": "string" }
+      }
+    }
+  },
+  "additionalProperties": true
+}
