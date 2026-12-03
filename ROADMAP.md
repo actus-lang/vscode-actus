@@ -97,15 +97,15 @@
 
 ## Phase 5 — Ownership Chain Graph (Bottom Panel, GitLens Style)
 
-- [ ] Contribute a dedicated bottom panel container/view (`viewsContainers.panel` → **Actus Ownership**, alongside Terminal / Problems / Output).
-- [ ] Query `actus/memoryGraph` (and `actus/semanticModel`) from the active `.act` document via the LSP client, handling `available` / `partial` / `stale` / `unavailable` states cleanly.
-- [ ] Build a modern **GitLens-inspired Webview UI**:
-  - **Visual Ownership Graph + Transition Table:** SVG/Canvas lane graph on the left showing each binding's lifecycle (`erg` created → `abs` view → `ins` loan → `dat` move → `drop` cleanup) paired with clean metadata rows (variable, role badge, state: `active`/`frozen`/`suspended`/`moved`/`dropped`, line/column).
-  - **Distinct color-coded role badges:** `erg`, `abs`, `ins`, `dat`, `drop` respecting VS Code light/dark/high-contrast themes.
-  - **Live editor cursor sync:** Placing the cursor on a binding highlights/focuses its full ownership chain (where it came from, where it goes, where it is frozen/suspended/moved/dropped).
-  - **Click-to-navigate:** Clicking any node or transition jumps to and highlights the exact span in the editor.
-  - **Toolbar controls:** Search by variable name, filter by role (`erg`/`abs`/`ins`/`dat`), toggle "Focused Variable" vs "All Bindings in File", refresh button.
-- [ ] Unit tests for graph data transformation, chain tracing, filtering, and stale-state handling.
+- [x] Contribute a dedicated bottom panel container/view (`viewsContainers.panel` → **Actus Ownership**, alongside Terminal / Problems / Output) + command `Actus: Show Ownership Chain Graph`.
+- [x] Query `actus/memoryGraph` (and `actus/semanticModel`) from the active `.act` document via the LSP client, handling `available` / `partial` / `invalid` / `unavailable` states cleanly.
+- [x] Build a modern **GitLens-inspired Webview UI** (`src/ownership/ownershipGraphView.ts` + `src/ownership/ownershipPanel.ts`):
+  - **Visual Ownership Graph + Transition Table:** SVG lane graph on the left showing each binding's lifecycle (`erg` created → `abs` view → `ins` loan → `dat` move → `drop` cleanup) paired with clean metadata rows (role badge, variable/verb summary, detail, state pill, line/column).
+  - **Distinct color-coded role badges:** `erg` (`#4ADE80`), `abs` (`#60A5FA`), `ins` (`#FACC15`), `dat` (`#F472B6`), `drop` (`#94A3B8`) matching the Actus website palette and VS Code themes.
+  - **Live editor cursor sync:** Placing the cursor on a binding highlights/focuses its full ownership chain in real time.
+  - **Click-to-navigate:** Clicking any row jumps to and highlights the exact span in the editor.
+  - **Toolbar controls:** Search by variable/verb/state, filter chips by role (`All`/`erg`/`abs`/`ins`/`dat`/`drop`), `Focus Cursor` toggle, `Refresh` button.
+- [x] Unit tests for graph data transformation, chain ordering, cursor hit-testing, filtering, and unavailable-state handling (`test/ownership/ownershipGraphModel.test.js`).
 
 ---
 
@@ -153,4 +153,5 @@
 | 2026-12-03 | Phase 1 | Hardened `.vscodeignore` (VSIX down to 9 exact files), added `.editorconfig`, strict `tsconfig.json` flags, `scripts/check-hygiene.cjs`, and `.github/workflows/ci.yml` + `release.yml`. | `f198783` |
 | 2026-12-03 | Phase 2 | Implemented automatic Actus toolchain installer (`src/toolchain/`), SHA-256 verification, atomic `current` activation, terminal PATH injection, settings/commands, and 11 new unit tests (26/26 passing). | `2ad88f8` |
 | 2026-12-03 | Phase 3 | Synchronized TextMate grammar & `language-configuration.json` with Actus lexer, added distinct website role colors & semantic token types, created `snippets/actus.json`, and added syntax regression tests (31/31 passing). | `6b665d8` |
-| 2026-12-03 | Phase 4 | Advertised `memoryGraph` in LSP contract, added `actus explain` Markdown Preview viewer + QuickFix CodeAction, added `actus fix` command, and added 3 new diagnostic tests (34/34 passing). | `feat/phase-4-lsp-explain-fix` |
+| 2026-12-03 | Phase 4 | Advertised `memoryGraph` in LSP contract, added `actus explain` Markdown Preview viewer + QuickFix CodeAction, added `actus fix` command, and added 3 new diagnostic tests (34/34 passing). | `0b63539` |
+| 2026-12-03 | Phase 5 | Built GitLens-style Actus Ownership Chain Graph bottom panel (`src/ownership/`) powered by `actus/memoryGraph` & `actus/semanticModel`, with live cursor sync, click-to-navigate, role filters, and 3 new tests (37/37 passing). | `feat/phase-5-ownership-chain-graph` |

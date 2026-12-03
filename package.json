@@ -63,6 +63,13 @@
           "title": "Actus",
           "icon": "images/actus.svg"
         }
+      ],
+      "panel": [
+        {
+          "id": "actusOwnership",
+          "title": "Actus Ownership",
+          "icon": "images/actus.svg"
+        }
       ]
     },
     "views": {
@@ -77,6 +84,13 @@
           "id": "actus.serverStatus",
           "name": "Language Server",
           "icon": "images/actus.svg"
+        }
+      ],
+      "actusOwnership": [
+        {
+          "id": "actus.ownershipGraph",
+          "name": "Ownership Chain Graph",
+          "type": "webview"
         }
       ]
     },
@@ -138,6 +152,10 @@
       {
         "command": "actus.explainDiagnostic",
         "title": "Actus: Explain Diagnostic"
+      },
+      {
+        "command": "actus.showOwnershipGraph",
+        "title": "Actus: Show Ownership Chain Graph"
       },
       {
         "command": "actus.installToolchain",

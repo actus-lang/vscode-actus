@@ -20,6 +20,7 @@ import { detectWorkspaceKind, hasDefaultEntry } from './commands/workspaceState'
 import { ActusCommandFeedback } from './ui/editor-feedback/commandFeedback';
 import { validateLanguageServerContract } from './compatibility/packageContract';
 import { ACTUS_EXPLAIN_SCHEME, ActusExplainProvider } from './diagnostics/explainProvider';
+import { ActusOwnershipPanel, OWNERSHIP_GRAPH_VIEW_ID } from './ownership/ownershipPanel';
 import {
   buildResolutionContext,
   checkActusToolchainVersion,
@@ -36,6 +37,7 @@ export function activate(context: vscode.ExtensionContext): void {
   const statusView = new ActusStatusView();
   const commandFeedback = new ActusCommandFeedback();
   const explainProvider = new ActusExplainProvider();
+  const ownershipPanel = new ActusOwnershipPanel(() => client);
   const commandPanel = new ActusCommandPanel(context.extensionUri, async id => {
     commandPanel.setBusy(id);
     try {
@@ -56,6 +58,14 @@ export function activate(context: vscode.ExtensionContext): void {
     (id: ActusCommandId) => executeActusCommand(id, context, output, diagnostics, commandFeedback),
   ));
   context.subscriptions.push(
+    ownershipPanel,
+    vscode.window.registerWebviewViewProvider(OWNERSHIP_GRAPH_VIEW_ID, ownershipPanel, {
+      webviewOptions: { retainContextWhenHidden: true },
+    }),
+    vscode.commands.registerCommand('actus.showOwnershipGraph', async () => {
+      await vscode.commands.executeCommand('workbench.view.extension.actusOwnership');
+      await ownershipPanel.refreshNow();
+    }),
     explainProvider,
     vscode.workspace.registerTextDocumentContentProvider(ACTUS_EXPLAIN_SCHEME, explainProvider),
     vscode.languages.registerCodeActionsProvider(
@@ -111,7 +121,24 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.workspace.onDidCreateFiles(refreshWorkspace),
     vscode.workspace.onDidDeleteFiles(refreshWorkspace),
     vscode.workspace.onDidRenameFiles(refreshWorkspace),
-    vscode.window.onDidChangeActiveTextEditor(refreshWorkspace),
+    vscode.window.onDidChangeActiveTextEditor(editor => {
+      void refreshWorkspace();
+      ownershipPanel.scheduleRefresh(50);
+      ownershipPanel.syncCursor(editor);
+    }),
+    vscode.window.onDidChangeTextEditorSelection(event => {
+      ownershipPanel.syncCursor(event.textEditor);
+    }),
+    vscode.workspace.onDidChangeTextDocument(event => {
+      if (event.document.languageId === 'actus') {
+        ownershipPanel.scheduleRefresh(250);
+      }
+    }),
+    vscode.workspace.onDidSaveTextDocument(document => {
+      if (document.languageId === 'actus') {
+        ownershipPanel.scheduleRefresh(50);
+      }
+    }),
   );
   void refreshWorkspace();
   statusView.setSnapshot({
@@ -120,7 +147,10 @@ export function activate(context: vscode.ExtensionContext): void {
     target: 'host',
     detail: 'Preparing language server',
   });
-  lifecycle.enqueue(() => startClient(context, output, statusView));
+  lifecycle.enqueue(async () => {
+    await startClient(context, output, statusView);
+    ownershipPanel.scheduleRefresh(100);
+  });
 }
 
 async function refreshCommandContext(commandPanel: ActusCommandPanel): Promise<void> {
