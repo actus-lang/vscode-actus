@@ -3,21 +3,23 @@
   "scopeName": "source.actus",
   "fileTypes": ["act"],
   "patterns": [
-    {"include": "#comments"},
     {"include": "#docstrings"},
+    {"include": "#comments"},
     {"include": "#strings"},
     {"include": "#keywords"},
+    {"include": "#booleans"},
+    {"include": "#intrinsics"},
     {"include": "#packNames"},
     {"include": "#types"},
-    {"include": "#functions"},
     {"include": "#numbers"},
+    {"include": "#functions"},
     {"include": "#operators"}
   ],
   "repository": {
     "docstrings": {
       "name": "comment.block.documentation.actus",
-      "begin": "\\\"\\\"\\\"",
-      "end": "\\\"\\\"\\\"",
+      "begin": "\"\"\"",
+      "end": "\"\"\"",
       "beginCaptures": {
         "0": {"name": "punctuation.definition.comment.begin.actus"}
       },
@@ -27,6 +29,10 @@
     },
     "comments": {
       "patterns": [
+        {
+          "name": "comment.line.number-sign.actus",
+          "match": "#.*$"
+        },
         {
           "name": "comment.line.triple-slash.actus",
           "match": "///.*$"
@@ -55,11 +61,11 @@
       "patterns": [
         {
           "name": "keyword.control.actus",
-          "match": "\\b(?:verb|perform|case|return|import|open|drop|loop|break|continue|if|extern|at|as)\\b"
+          "match": "\\b(?:verb|perform|case|return|import|open|drop|loop|for|repeat|in|break|continue|if|else|extern|at|as)\\b"
         },
         {
           "name": "storage.type.actus",
-          "match": "\\b(?:struct|enum|role|pack)\\b"
+          "match": "\\b(?:struct|enum|role|pack|serialize|const)\\b"
         },
         {
           "name": "storage.modifier.pack.actus",
@@ -73,6 +79,7 @@
         {"name": "storage.modifier.ownership.abs.actus", "match": "\\babs\\b"},
         {"name": "storage.modifier.ownership.dat.actus", "match": "\\bdat\\b"},
         {"name": "storage.modifier.ownership.ins.actus", "match": "\\bins\\b"},
+        {"name": "storage.modifier.ownership.ref.actus", "match": "\\bref\\b"},
         {
           "name": "storage.modifier.actus",
           "match": "\\b(?:dynamic|meta|unsafe)\\b"
@@ -80,6 +87,22 @@
         {
           "name": "variable.language.self.actus",
           "match": "\\bself\\b"
+        }
+      ]
+    },
+    "booleans": {
+      "patterns": [
+        {
+          "name": "constant.language.boolean.actus",
+          "match": "\\b(?:true|false)\\b"
+        }
+      ]
+    },
+    "intrinsics": {
+      "patterns": [
+        {
+          "name": "support.function.intrinsic.actus",
+          "match": "\\b(?:append|copy|print|println)(?=\\s*\\()"
         }
       ]
     },
@@ -95,7 +118,7 @@
       "patterns": [
         {
           "name": "support.type.builtin.actus",
-          "match": "\\b(?:Bool|Char|String|Int|I8|I16|I32|I64|U8|U16|U32|U64|Usize|F32|F64|Unit|Option|Result|Buffer|Array|Void|[ui](?:[1-9]|[1-9][0-9]|1[01][0-9]|12[0-8])|f32|f64)\\b"
+          "match": "\\b(?:Bool|Char|String|Int|I8|I16|I32|I64|U8|U16|U32|U64|Usize|F32|F64|Unit|Option|Result|Buffer|Array|Arena|Map|Void|[ui](?:[1-9]|[1-9][0-9]|1[01][0-9]|12[0-8])|f32|f64)\\b"
         },
         {
           "name": "entity.name.type.actus",
@@ -103,23 +126,35 @@
         }
       ]
     },
-    "functions": {
-      "patterns": [
-        {
-          "name": "constant.numeric.hex.actus",
-          "match": "\\b0[xX][0-9a-fA-F]+\\b"
-        },
-        {
-          "name": "entity.name.function.actus",
-          "match": "\\b[a-z_][a-zA-Z0-9_]*(?=\\s*\\()"
-        }
-      ]
-    },
     "numbers": {
       "patterns": [
         {
-          "name": "constant.numeric.actus",
-          "match": "\\b[0-9]+(?:_[0-9]+)*\\b"
+          "name": "constant.numeric.hex.actus",
+          "match": "\\b0[xX][0-9a-fA-F]+(?:_[0-9a-fA-F]+)*(?:_?[ui](?:[1-9]|[1-9][0-9]|1[01][0-9]|12[0-8]))?\\b"
+        },
+        {
+          "name": "constant.numeric.binary.actus",
+          "match": "\\b0[bB][01]+(?:_[01]+)*(?:_?[ui](?:[1-9]|[1-9][0-9]|1[01][0-9]|12[0-8]))?\\b"
+        },
+        {
+          "name": "constant.numeric.octal.actus",
+          "match": "\\b0[oO][0-7]+(?:_[0-7]+)*(?:_?[ui](?:[1-9]|[1-9][0-9]|1[01][0-9]|12[0-8]))?\\b"
+        },
+        {
+          "name": "constant.numeric.float.actus",
+          "match": "\\b[0-9]+(?:_[0-9]+)*\\.[0-9]+(?:_[0-9]+)*(?:[eE][+-]?[0-9]+(?:_[0-9]+)*)?(?:_?(?:f32|f64))?\\b"
+        },
+        {
+          "name": "constant.numeric.integer.actus",
+          "match": "\\b[0-9]+(?:_[0-9]+)*(?:_?(?:[ui](?:[1-9]|[1-9][0-9]|1[01][0-9]|12[0-8])|f32|f64))?\\b"
+        }
+      ]
+    },
+    "functions": {
+      "patterns": [
+        {
+          "name": "entity.name.function.actus",
+          "match": "\\b[a-z_][a-zA-Z0-9_]*(?=\\s*\\()"
         }
       ]
     },
@@ -127,7 +162,7 @@
       "patterns": [
         {
           "name": "keyword.operator.actus",
-          "match": "=>|->|<<|>>|&&|\\|\\||==|!=|<=|>=|%|~|[+*/<>=!&|^-]"
+          "match": "\\+%=|-%=|\\*%=|\\+\\|=|-\\|=|\\*\\|=|<<=|>>=|\\+=|-=|\\*=|/=|%=|&=|\\|=|\\^=|\\+%|-%|\\*%|\\+\\||-\\||\\*\\||=>|->|::|\\.\\.|<<|>>|&&|\\|\\||==|!=|<=|>=|\\?|%|~|[+*/<>=!&|^-]"
         },
         {
           "name": "punctuation.bracket.actus",

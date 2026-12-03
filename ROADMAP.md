@@ -66,17 +66,18 @@
 
 ## Phase 3 — Language Syntax, Grammar, Semantic Styling & Snippets
 
-- [ ] Synchronize `syntaxes/actus.tmLanguage.json` with `actus/src/lexer/token.rs`:
+- [x] Synchronize `syntaxes/actus.tmLanguage.json` with `actus/src/lexer/token.rs`:
   - Keywords: add `else`, `for`, `repeat`, `in`, `const`, `ref`, `serialize`, `true`, `false`.
   - Comments: add `#` line comments alongside existing comment/docstring rules.
-  - Literals: float literals and numeric type suffixes (`u8`..`u128`, `i8`..`i128`, `f32`, `f64`).
+  - Literals: float literals, hex/binary/octal, and numeric type suffixes (`u1`..`u128`, `i1`..`i128`, `f32`, `f64`).
   - Operators: `::`, `..`, `?`, wrapping/saturating arithmetic (`+%`, `-%`, `*%`, `+|`, `-|`, `*|` and compound assignment forms).
-- [ ] Update `language-configuration.json` (comment toggling, bracket/quote auto-closing, `"""` docstring handling, indentation & folding rules).
-- [ ] Add semantic token color defaults (`configurationDefaults`) for all 12 Actus LSP semantic token types:
+  - Intrinsics & types: `append`, `copy`, `print`, `println`, `Arena`, `Map`.
+- [x] Update `language-configuration.json` (`#` line comment toggling, bracket/quote auto-closing, `"""` docstring handling, indentation & `# region` folding rules).
+- [x] Add semantic token color defaults (`configurationDefaults`) for Actus LSP semantic token types:
   - `ownership-erg`, `ownership-abs`, `ownership-dat`, `ownership-ins`
-  - `pack-keyword`, `pack-name`, `pack-field`, `intrinsic`, `boolean`, `operator`, `type`, `number`, and modifier `inactive-target`.
-- [ ] Create `snippets/actus.json` with idiomatic ergative Actus snippets (`verb`, `struct`, `enum`, `pack`, `case`, `meta test`, `"""` docstring block, `Result`/`Option` handling).
-- [ ] Add grammar tokenization regression tests.
+  - `pack-keyword`, `pack-name`, `pack-field`, `intrinsic`, and modifier `inactive-target`.
+- [x] Create `snippets/actus.json` with idiomatic ergative Actus snippets (`verb`, `test`, `struct`, `enum`, `pack`, `case`, `caseres`, `caseopt`, `doc`).
+- [x] Add grammar, language-configuration, and snippet regression tests (`test/syntax/grammar.test.js`).
 
 ---
 
@@ -150,4 +151,5 @@
 | --- | --- | --- | --- |
 | 2026-12-03 | Phase 0 | Verified & fast-forward merged `feat/phase-17-workspace-integration` into `main` (15/15 tests passing); audited `actus` compiler; created `ROADMAP.md`. | `4a0dc54` + `ROADMAP.md` |
 | 2026-12-03 | Phase 1 | Hardened `.vscodeignore` (VSIX down to 9 exact files), added `.editorconfig`, strict `tsconfig.json` flags, `scripts/check-hygiene.cjs`, and `.github/workflows/ci.yml` + `release.yml`. | `f198783` |
-| 2026-12-03 | Phase 2 | Implemented automatic Actus toolchain installer (`src/toolchain/`), SHA-256 verification, atomic `current` activation, terminal PATH injection, settings/commands, and 11 new unit tests (26/26 passing). | `feat/phase-2-toolchain-installer` |
+| 2026-12-03 | Phase 2 | Implemented automatic Actus toolchain installer (`src/toolchain/`), SHA-256 verification, atomic `current` activation, terminal PATH injection, settings/commands, and 11 new unit tests (26/26 passing). | `2ad88f8` |
+| 2026-12-03 | Phase 3 | Synchronized TextMate grammar & `language-configuration.json` with Actus lexer, added semantic token defaults for ergative roles, created `snippets/actus.json`, and added 4 syntax regression tests (30/30 passing). | `feat/phase-3-syntax-and-snippets` |

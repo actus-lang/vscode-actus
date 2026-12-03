@@ -1,0 +1,106 @@
+{
+  "Verb Declaration": {
+    "prefix": "verb",
+    "body": [
+      "\"\"\"",
+      "${1:Describe what this verb does, its participants, and return value.}",
+      "\"\"\"",
+      "verb ${2:action}(${3:erg item: Type}) -> ${4:Unit} {",
+      "  $0",
+      "}"
+    ],
+    "description": "Create a documented Actus verb"
+  },
+  "Meta Test Verb": {
+    "prefix": "test",
+    "body": [
+      "\"\"\"",
+      "${1:Verify expected behavior.}",
+      "\"\"\"",
+      "meta test",
+      "verb test_${2:behavior}() -> Unit {",
+      "  $0",
+      "}"
+    ],
+    "description": "Create an Actus meta test verb"
+  },
+  "Struct Declaration": {
+    "prefix": "struct",
+    "body": [
+      "\"\"\"",
+      "${1:Describe this struct.}",
+      "\"\"\"",
+      "struct ${2:Name} {",
+      "  ${3:field}: ${4:Int},",
+      "}"
+    ],
+    "description": "Create a documented Actus struct"
+  },
+  "Enum Declaration": {
+    "prefix": "enum",
+    "body": [
+      "\"\"\"",
+      "${1:Describe this enum.}",
+      "\"\"\"",
+      "enum ${2:Name} {",
+      "  ${3:VariantA},",
+      "  ${4:VariantB}(${5:Int}),",
+      "}"
+    ],
+    "description": "Create a documented Actus enum"
+  },
+  "Pack Register Declaration": {
+    "prefix": "pack",
+    "body": [
+      "\"\"\"",
+      "${1:Describe this packed hardware or wire layout.}",
+      "\"\"\"",
+      "pack ${2:Register} {",
+      "  layout ${3|little,big|} ${4:u32};",
+      "  fields {",
+      "    ${5:flag}: ${6:u1} at ${7:0};",
+      "  }",
+      "}"
+    ],
+    "description": "Create an Actus pack layout declaration"
+  },
+  "Case Expression": {
+    "prefix": "case",
+    "body": [
+      "case ${1:value} {",
+      "  ${2:Pattern} => ${3:result},",
+      "  _ => ${4:fallback},",
+      "}"
+    ],
+    "description": "Create an Actus case match block"
+  },
+  "Case Result": {
+    "prefix": "caseres",
+    "body": [
+      "case ${1:result} {",
+      "  Result.Ok(${2:value}) => ${3:$2},",
+      "  Result.Err(${4:err}) => ${5:return Result.Err($4)},",
+      "}"
+    ],
+    "description": "Match an Actus Result[T, E]"
+  },
+  "Case Option": {
+    "prefix": "caseopt",
+    "body": [
+      "case ${1:option} {",
+      "  Option.Some(${2:value}) => ${3:$2},",
+      "  Option.None => ${4:return},",
+      "}"
+    ],
+    "description": "Match an Actus Option[T]"
+  },
+  "Documentation Block": {
+    "prefix": "doc",
+    "body": [
+      "\"\"\"",
+      "${1:Summary of the declaration.}",
+      "\"\"\""
+    ],
+    "description": "Insert an Actus triple-quoted docstring"
+  }
+}

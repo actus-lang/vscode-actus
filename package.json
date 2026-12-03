@@ -50,6 +50,12 @@
         "path": "./syntaxes/actus.tmLanguage.json"
       }
     ],
+    "snippets": [
+      {
+        "language": "actus",
+        "path": "./snippets/actus.json"
+      }
+    ],
     "viewsContainers": {
       "activitybar": [
         {
@@ -136,7 +142,36 @@
     "configurationDefaults": {
       "[actus]": {
         "editor.semanticTokenColorCustomizations": {
+          "enabled": true,
           "rules": {
+            "ownership-erg": {
+              "foreground": "#4EC9B0",
+              "fontStyle": "bold"
+            },
+            "ownership-abs": {
+              "foreground": "#569CD6",
+              "fontStyle": "italic"
+            },
+            "ownership-ins": {
+              "foreground": "#DCDCAA",
+              "fontStyle": "bold"
+            },
+            "ownership-dat": {
+              "foreground": "#CE9178",
+              "fontStyle": "bold"
+            },
+            "pack-keyword": {
+              "foreground": "#C586C0"
+            },
+            "pack-name": {
+              "foreground": "#4EC9B0"
+            },
+            "pack-field": {
+              "foreground": "#9CDCFE"
+            },
+            "intrinsic": {
+              "foreground": "#DCDCAA"
+            },
             "*.inactive-target": {
               "foreground": "#808080",
               "fontStyle": "italic"
