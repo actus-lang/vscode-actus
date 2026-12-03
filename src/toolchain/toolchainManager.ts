@@ -72,13 +72,34 @@ export function syncTerminalPath(
   context.environmentVariableCollection.prepend('PATH', `${binDir}${separator}`);
 }
 
+export function resolveWorkingActusCommand(
+  context: vscode.ExtensionContext,
+  configuration: ActusExtensionConfiguration,
+  output?: vscode.OutputChannel,
+): string {
+  const resolutionContext = buildResolutionContext(context, configuration);
+  const direct = resolveActusCommand(resolutionContext);
+  if (isActusCommandAvailable(direct, process.env.PATH, process.platform)) {
+    return direct;
+  }
+  if (configuration.compilerPath !== 'actus') {
+    const fallback = resolveActusCommand({ ...resolutionContext, configuredPath: 'actus' });
+    if (isActusCommandAvailable(fallback, process.env.PATH, process.platform)) {
+      output?.appendLine(
+        `Configured actus.lsp.path "${configuration.compilerPath}" was not found; falling back to "${fallback}".`,
+      );
+      return fallback;
+    }
+  }
+  return direct;
+}
+
 export async function ensureActusToolchain(
   context: vscode.ExtensionContext,
   configuration: ActusExtensionConfiguration,
   output: vscode.OutputChannel,
 ): Promise<ToolchainResolution> {
-  const resolutionContext = buildResolutionContext(context, configuration);
-  const resolved = resolveActusCommand(resolutionContext);
+  const resolved = resolveWorkingActusCommand(context, configuration, output);
   if (isActusCommandAvailable(resolved, process.env.PATH, process.platform)) {
     syncTerminalPath(context, resolved, configuration.toolchain.addToTerminalPath);
     return { command: resolved, available: true, installedNow: false };

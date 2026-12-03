@@ -6,7 +6,6 @@ import {
   ServerOptions,
 } from 'vscode-languageclient/node';
 
-import { resolveActusCommand } from './actusCommand';
 import { ActusCommandId, commandArguments, commandContributionId, commandEntries } from './commands/commandModel';
 import { ActusCommandPanel } from './commands/commandPanel';
 import type { ActusCommandResult } from './commands/commandExecution';
@@ -23,10 +22,11 @@ import { ACTUS_EXPLAIN_SCHEME, ActusExplainProvider } from './diagnostics/explai
 import { ActusOwnershipPanel, OWNERSHIP_GRAPH_VIEW_ID } from './ownership/ownershipPanel';
 import { ActusTaskProvider } from './tasks/actusTaskProvider';
 import { ACTUS_TASK_TYPE } from './tasks/taskDefinitions';
+import { ActusTestController } from './testing/actusTestController';
 import {
-  buildResolutionContext,
   checkActusToolchainVersion,
   ensureActusToolchain,
+  resolveWorkingActusCommand,
   runGuidedToolchainInstall,
 } from './toolchain/toolchainManager';
 
@@ -61,6 +61,7 @@ export function activate(context: vscode.ExtensionContext): void {
   ));
   context.subscriptions.push(
     vscode.tasks.registerTaskProvider(ACTUS_TASK_TYPE, new ActusTaskProvider(context)),
+    new ActusTestController(context),
     ownershipPanel,
     vscode.window.registerWebviewViewProvider(OWNERSHIP_GRAPH_VIEW_ID, ownershipPanel, {
       webviewOptions: { retainContextWhenHidden: true },
@@ -78,7 +79,7 @@ export function activate(context: vscode.ExtensionContext): void {
     ),
     vscode.commands.registerCommand('actus.explainDiagnostic', async (code?: string) => {
       const configuration = readActusConfiguration();
-      const command = resolveActusCommand(buildResolutionContext(context, configuration));
+      const command = resolveWorkingActusCommand(context, configuration, output);
       await explainProvider.explainDiagnostic(command, configuration.workspaceFolder?.uri.fsPath, code);
     }),
     vscode.commands.registerCommand('actus.installToolchain', async () => {
@@ -196,7 +197,7 @@ async function executeActusCommand(
     void vscode.window.showInformationMessage('Open an Actus source file or create src/main.act before running this command.');
     return undefined;
   }
-  const command = resolveActusCommand(buildResolutionContext(context, configuration));
+  const command = resolveWorkingActusCommand(context, configuration, output);
   const args = commandArguments(id, sourcePath);
   diagnostics.clear();
   output.show(true);

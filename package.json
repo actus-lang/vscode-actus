@@ -2,7 +2,7 @@
   "name": "vscode-actus",
   "displayName": "Actus Language Support",
   "description": "Syntax highlighting and LSP support for the Actus programming language.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "actus-lang",
   "license": "MIT",
   "icon": "images/extension-icon.png",

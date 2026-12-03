@@ -1,8 +1,7 @@
 import * as vscode from 'vscode';
 
-import { resolveActusCommand } from '../actusCommand';
 import { readActusConfiguration } from '../extensionConfiguration';
-import { buildResolutionContext } from '../toolchain/toolchainManager';
+import { resolveWorkingActusCommand } from '../toolchain/toolchainManager';
 import {
   ACTUS_TASK_TYPE,
   buildActusTaskArgs,
@@ -56,9 +55,9 @@ export class ActusTaskProvider implements vscode.TaskProvider {
     group?: 'build' | 'test',
   ): vscode.Task {
     const configuration = readActusConfiguration();
-    const command = resolveActusCommand({
-      ...buildResolutionContext(this.context, configuration),
-      workspaceRoot: folder.uri.fsPath,
+    const command = resolveWorkingActusCommand(this.context, {
+      ...configuration,
+      workspaceFolder: folder,
     });
     const args = buildActusTaskArgs(definition);
     const execution = new vscode.ProcessExecution(command, args, {

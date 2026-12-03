@@ -119,10 +119,10 @@
 
 ## Phase 7 — Native Test Explorer (`meta test`)
 
-- [ ] Implement VS Code **Testing API** (`vscode.tests.createTestController`) for Actus `meta test` verbs:
-  - Discover `meta test` verbs across the workspace.
-  - Run individual tests, file tests, or full suite via `actus test` (using machine-readable `--format json` output where available).
-  - Show pass/fail/duration status in the Test Explorer tree, gutter icons, and rich failure output.
+- [x] Implement VS Code **Testing API** (`src/testing/actusTestController.ts` + `src/testing/testDiscovery.ts`) for Actus `meta test` verbs:
+  - Automatically discover `meta test` verbs across workspace `.act` files (ignoring docstrings/comments, supporting stacked `meta effect`/`meta capability` attributes) with live file-watcher and editor sync.
+  - Run individual tests (`actus test --file <file> <name> --exact`), file suites, or full workspace suite directly from Test Explorer or editor gutter play buttons.
+  - Parse `actus test` output (stripping ANSI codes, extracting duration & failure details) to display pass/fail/duration status and rich failure diagnostics.
 
 ---
 
@@ -155,4 +155,5 @@
 | 2026-12-03 | Phase 3 | Synchronized TextMate grammar & `language-configuration.json` with Actus lexer, added distinct website role colors & semantic token types, created `snippets/actus.json`, and added syntax regression tests (31/31 passing). | `6b665d8` |
 | 2026-12-03 | Phase 4 | Advertised `memoryGraph` in LSP contract, added `actus explain` Markdown Preview viewer + QuickFix CodeAction, added `actus fix` command, and added 3 new diagnostic tests (34/34 passing). | `0b63539` |
 | 2026-12-03 | Phase 5 | Built Actus Ownership Chain Graph bottom panel (`src/ownership/`) powered by `actus/memoryGraph` & `actus/semanticModel` with source fallback, collapsible verbs, compact circular-arc badge connectors, and live hover/cursor highlighting (38/38 passing). | `aba4ffb` |
-| 2026-12-03 | Phase 6 | Expanded CLI commands (`conformance`, `publish`, `version`), added VS Code `actus` Task Provider (`src/tasks/`), contributed `$actus` Problem Matcher, and added task/matcher unit tests (40/40 passing). | `feat/phase-6-cli-tasks-matcher` |
+| 2026-12-03 | Phase 6 | Expanded CLI commands (`conformance`, `publish`, `version`), added VS Code `actus` Task Provider (`src/tasks/`), contributed `$actus` Problem Matcher, and added task/matcher unit tests (40/40 passing). | `feed9b4` |
+| 2026-12-03 | Phase 7 | Implemented Native VS Code Test Explorer (`src/testing/`) for Actus `meta test` verbs with gutter play buttons, `--file`/`--exact` targeted runs, ANSI-safe result parsing, and 3 new tests (43/43 passing). | `feat/phase-7-test-explorer` |
