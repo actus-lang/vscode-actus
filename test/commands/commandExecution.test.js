@@ -1,15 +1,18 @@
 const assert = require('node:assert/strict');
+const path = require('node:path');
 const test = require('node:test');
 
 const { parseActusDiagnostics } = require('../../out/commands/commandExecution.js');
 
 test('parses Actus diagnostics into editor locations', () => {
+  const workspaceRoot = path.resolve('/workspace');
+  const expectedFile = path.join(workspaceRoot, 'src', 'main.act');
   const diagnostics = parseActusDiagnostics(
-    '/workspace/src/main.act: error[E1003] at 4:9: undeclared identifier `missing`\n',
-    '/workspace',
+    `${expectedFile}: error[E1003] at 4:9: undeclared identifier \`missing\`\n`,
+    workspaceRoot,
   );
   assert.deepEqual(diagnostics, [{
-    filePath: '/workspace/src/main.act',
+    filePath: expectedFile,
     line: 4,
     column: 9,
     code: 'E1003',
