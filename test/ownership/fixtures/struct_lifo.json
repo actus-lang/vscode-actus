@@ -1,0 +1,456 @@
+{
+  "memoryGraph": {
+    "complete": true,
+    "document": {
+      "uri": "file:///tmp/probe_struct_lifo.act",
+      "version": 1
+    },
+    "edges": [
+      {
+        "from": "cleanup:0",
+        "kind": "cleanup",
+        "range": {
+          "endByte": 220,
+          "range": {
+            "end": {
+              "character": 1,
+              "line": 10
+            },
+            "start": {
+              "character": 19,
+              "line": 5
+            }
+          },
+          "startByte": 72
+        },
+        "to": "scope:0"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "binding:0",
+        "kind": "binding",
+        "name": "request_id",
+        "range": {
+          "end": {
+            "character": 29,
+            "line": 6
+          },
+          "start": {
+            "character": 2,
+            "line": 6
+          }
+        },
+        "role": "erg",
+        "state": "Active"
+      },
+      {
+        "id": "binding:1",
+        "kind": "binding",
+        "name": "first",
+        "range": {
+          "end": {
+            "character": 32,
+            "line": 7
+          },
+          "start": {
+            "character": 2,
+            "line": 7
+          }
+        },
+        "role": "erg",
+        "state": "Active"
+      },
+      {
+        "id": "binding:2",
+        "kind": "binding",
+        "name": "packet",
+        "range": {
+          "end": {
+            "character": 69,
+            "line": 8
+          },
+          "start": {
+            "character": 2,
+            "line": 8
+          }
+        },
+        "role": "erg",
+        "state": "Active"
+      },
+      {
+        "actions": [
+          {
+            "bindingIndex": 2,
+            "kind": "dropBinding"
+          },
+          {
+            "bindingIndex": 1,
+            "kind": "dropBinding"
+          },
+          {
+            "bindingIndex": 0,
+            "kind": "dropBinding"
+          }
+        ],
+        "id": "cleanup:0",
+        "kind": "cleanup",
+        "range": {
+          "endByte": 220,
+          "range": {
+            "end": {
+              "character": 1,
+              "line": 10
+            },
+            "start": {
+              "character": 19,
+              "line": 5
+            }
+          },
+          "startByte": 72
+        },
+        "state": "Planned"
+      },
+      {
+        "active": true,
+        "id": "declaration:\"Packet\"",
+        "kind": "declaration",
+        "name": "Packet",
+        "range": {
+          "endByte": 51,
+          "range": {
+            "end": {
+              "character": 1,
+              "line": 3
+            },
+            "start": {
+              "character": 0,
+              "line": 0
+            }
+          },
+          "startByte": 0
+        }
+      },
+      {
+        "active": true,
+        "id": "declaration:\"main\"",
+        "kind": "declaration",
+        "name": "main",
+        "range": {
+          "endByte": 220,
+          "range": {
+            "end": {
+              "character": 1,
+              "line": 10
+            },
+            "start": {
+              "character": 0,
+              "line": 5
+            }
+          },
+          "startByte": 53
+        }
+      }
+    ],
+    "schemaVersion": 1,
+    "sourceEncoding": "utf-8-to-utf-16",
+    "state": "available",
+    "transitions": [
+      {
+        "from": null,
+        "node": "binding:0",
+        "range": {
+          "end": {
+            "character": 29,
+            "line": 6
+          },
+          "start": {
+            "character": 2,
+            "line": 6
+          }
+        },
+        "source": "semantic-analysis",
+        "to": "Active"
+      },
+      {
+        "from": null,
+        "node": "binding:1",
+        "range": {
+          "end": {
+            "character": 32,
+            "line": 7
+          },
+          "start": {
+            "character": 2,
+            "line": 7
+          }
+        },
+        "source": "semantic-analysis",
+        "to": "Active"
+      },
+      {
+        "from": null,
+        "node": "binding:2",
+        "range": {
+          "end": {
+            "character": 69,
+            "line": 8
+          },
+          "start": {
+            "character": 2,
+            "line": 8
+          }
+        },
+        "source": "semantic-analysis",
+        "to": "Active"
+      }
+    ]
+  },
+  "semanticModel": {
+    "argumentRoles": [],
+    "bindings": [
+      {
+        "access": "Mutable",
+        "index": 0,
+        "name": "request_id",
+        "ownership": "Active",
+        "range": {
+          "end": {
+            "character": 29,
+            "line": 6
+          },
+          "start": {
+            "character": 2,
+            "line": 6
+          }
+        },
+        "role": "erg",
+        "type": "u64"
+      },
+      {
+        "access": "Mutable",
+        "index": 1,
+        "indexed": {
+          "bounds": "0 <= index < length",
+          "elementType": "u8",
+          "outOfBounds": "deterministic runtime trap"
+        },
+        "name": "first",
+        "ownership": "Active",
+        "range": {
+          "end": {
+            "character": 32,
+            "line": 7
+          },
+          "start": {
+            "character": 2,
+            "line": 7
+          }
+        },
+        "role": "erg",
+        "type": "Buffer"
+      },
+      {
+        "access": "Mutable",
+        "index": 2,
+        "name": "packet",
+        "ownership": "Active",
+        "range": {
+          "end": {
+            "character": 69,
+            "line": 8
+          },
+          "start": {
+            "character": 2,
+            "line": 8
+          }
+        },
+        "role": "erg",
+        "type": "Packet"
+      }
+    ],
+    "borrows": [],
+    "cleanup": [
+      {
+        "actions": [
+          {
+            "bindingIndex": 2,
+            "kind": "dropBinding"
+          },
+          {
+            "bindingIndex": 1,
+            "kind": "dropBinding"
+          },
+          {
+            "bindingIndex": 0,
+            "kind": "dropBinding"
+          }
+        ],
+        "depth": 0,
+        "range": {
+          "endByte": 220,
+          "range": {
+            "end": {
+              "character": 1,
+              "line": 10
+            },
+            "start": {
+              "character": 19,
+              "line": 5
+            }
+          },
+          "startByte": 72
+        }
+      }
+    ],
+    "conditionals": [],
+    "declarations": [
+      {
+        "active": true,
+        "contract": null,
+        "limitless": null,
+        "name": "Packet",
+        "range": {
+          "endByte": 51,
+          "range": {
+            "end": {
+              "character": 1,
+              "line": 3
+            },
+            "start": {
+              "character": 0,
+              "line": 0
+            }
+          },
+          "startByte": 0
+        }
+      },
+      {
+        "active": true,
+        "contract": null,
+        "limitless": null,
+        "name": "main",
+        "range": {
+          "endByte": 220,
+          "range": {
+            "end": {
+              "character": 1,
+              "line": 10
+            },
+            "start": {
+              "character": 0,
+              "line": 5
+            }
+          },
+          "startByte": 53
+        }
+      }
+    ],
+    "document": {
+      "uri": "file:///tmp/probe_struct_lifo.act",
+      "version": 1
+    },
+    "literals": [
+      {
+        "kind": "integer",
+        "range": {
+          "endByte": 102,
+          "range": {
+            "end": {
+              "character": 28,
+              "line": 6
+            },
+            "start": {
+              "character": 24,
+              "line": 6
+            }
+          },
+          "startByte": 98
+        },
+        "suffix": "u64",
+        "type": "u64",
+        "value": "7"
+      },
+      {
+        "kind": "integer",
+        "range": {
+          "endByte": 134,
+          "range": {
+            "end": {
+              "character": 30,
+              "line": 7
+            },
+            "start": {
+              "character": 29,
+              "line": 7
+            }
+          },
+          "startByte": 133
+        },
+        "suffix": null,
+        "type": null,
+        "value": "4"
+      },
+      {
+        "kind": "integer",
+        "range": {
+          "endByte": 202,
+          "range": {
+            "end": {
+              "character": 65,
+              "line": 8
+            },
+            "start": {
+              "character": 64,
+              "line": 8
+            }
+          },
+          "startByte": 201
+        },
+        "suffix": null,
+        "type": null,
+        "value": "4"
+      },
+      {
+        "kind": "integer",
+        "range": {
+          "endByte": 217,
+          "range": {
+            "end": {
+              "character": 10,
+              "line": 9
+            },
+            "start": {
+              "character": 9,
+              "line": 9
+            }
+          },
+          "startByte": 216
+        },
+        "suffix": null,
+        "type": null,
+        "value": "0"
+      }
+    ],
+    "loans": [],
+    "packs": [],
+    "serializations": [],
+    "state": "available",
+    "target": {
+      "architecture": "X86_64",
+      "capabilities": [
+        "semantic-analysis",
+        "ownership-records",
+        "pack-layouts",
+        "checked-indexing",
+        "hosted-runtime"
+      ],
+      "endianness": "Little",
+      "entryContract": "hosted",
+      "objectFormat": "Elf",
+      "platform": "unix",
+      "pointerWidth": "U64",
+      "triple": "x86_64-unknown-linux-gnu"
+    }
+  }
+}

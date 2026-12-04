@@ -1,0 +1,1214 @@
+{
+  "memoryGraph": {
+    "complete": true,
+    "document": {
+      "uri": "file:///tmp/probe_scalar_roles.act",
+      "version": 1
+    },
+    "edges": [
+      {
+        "from": "binding:\"buf\"",
+        "kind": "viewOrigin",
+        "range": {
+          "endByte": 295,
+          "range": {
+            "end": {
+              "character": 23,
+              "line": 18
+            },
+            "start": {
+              "character": 4,
+              "line": 18
+            }
+          },
+          "startByte": 276
+        },
+        "to": "borrow:0"
+      },
+      {
+        "from": "binding:\"buf\"",
+        "kind": "loan",
+        "range": {
+          "endByte": 344,
+          "range": {
+            "end": {
+              "character": 20,
+              "line": 21
+            },
+            "start": {
+              "character": 17,
+              "line": 21
+            }
+          },
+          "startByte": 341
+        },
+        "to": "loan:0"
+      },
+      {
+        "from": "cleanup:0",
+        "kind": "cleanup",
+        "range": {
+          "endByte": 52,
+          "range": {
+            "end": {
+              "character": 1,
+              "line": 2
+            },
+            "start": {
+              "character": 37,
+              "line": 0
+            }
+          },
+          "startByte": 37
+        },
+        "to": "scope:0"
+      },
+      {
+        "from": "cleanup:1",
+        "kind": "cleanup",
+        "range": {
+          "endByte": 122,
+          "range": {
+            "end": {
+              "character": 1,
+              "line": 7
+            },
+            "start": {
+              "character": 35,
+              "line": 4
+            }
+          },
+          "startByte": 89
+        },
+        "to": "scope:0"
+      },
+      {
+        "from": "cleanup:2",
+        "kind": "cleanup",
+        "range": {
+          "endByte": 189,
+          "range": {
+            "end": {
+              "character": 1,
+              "line": 12
+            },
+            "start": {
+              "character": 37,
+              "line": 9
+            }
+          },
+          "startByte": 161
+        },
+        "to": "scope:0"
+      },
+      {
+        "from": "cleanup:3",
+        "kind": "cleanup",
+        "range": {
+          "endByte": 323,
+          "range": {
+            "end": {
+              "character": 3,
+              "line": 20
+            },
+            "start": {
+              "character": 2,
+              "line": 17
+            }
+          },
+          "startByte": 270
+        },
+        "to": "scope:1"
+      },
+      {
+        "from": "cleanup:4",
+        "kind": "cleanup",
+        "range": {
+          "endByte": 385,
+          "range": {
+            "end": {
+              "character": 1,
+              "line": 24
+            },
+            "start": {
+              "character": 19,
+              "line": 14
+            }
+          },
+          "startByte": 210
+        },
+        "to": "scope:0"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "binding:0",
+        "kind": "binding",
+        "name": "buf",
+        "range": {
+          "end": {
+            "character": 28,
+            "line": 0
+          },
+          "start": {
+            "character": 13,
+            "line": 0
+          }
+        },
+        "role": "abs",
+        "state": "Active"
+      },
+      {
+        "id": "binding:1",
+        "kind": "binding",
+        "name": "buf",
+        "range": {
+          "end": {
+            "character": 26,
+            "line": 4
+          },
+          "start": {
+            "character": 11,
+            "line": 4
+          }
+        },
+        "role": "ins",
+        "state": "Active"
+      },
+      {
+        "id": "binding:2",
+        "kind": "binding",
+        "name": "buf",
+        "range": {
+          "end": {
+            "character": 28,
+            "line": 9
+          },
+          "start": {
+            "character": 13,
+            "line": 9
+          }
+        },
+        "role": "dat",
+        "state": "Dropped"
+      },
+      {
+        "id": "binding:3",
+        "kind": "binding",
+        "name": "count",
+        "range": {
+          "end": {
+            "character": 24,
+            "line": 15
+          },
+          "start": {
+            "character": 2,
+            "line": 15
+          }
+        },
+        "role": "erg",
+        "state": "Active"
+      },
+      {
+        "id": "binding:4",
+        "kind": "binding",
+        "name": "buf",
+        "range": {
+          "end": {
+            "character": 30,
+            "line": 16
+          },
+          "start": {
+            "character": 2,
+            "line": 16
+          }
+        },
+        "role": "erg",
+        "state": "Moved"
+      },
+      {
+        "id": "binding:5",
+        "kind": "binding",
+        "name": "view",
+        "range": {
+          "end": {
+            "character": 23,
+            "line": 18
+          },
+          "start": {
+            "character": 4,
+            "line": 18
+          }
+        },
+        "role": "abs",
+        "state": "Active"
+      },
+      {
+        "id": "borrow:0",
+        "kind": "view",
+        "range": {
+          "endByte": 295,
+          "range": {
+            "end": {
+              "character": 23,
+              "line": 18
+            },
+            "start": {
+              "character": 4,
+              "line": 18
+            }
+          },
+          "startByte": 276
+        },
+        "state": "Frozen"
+      },
+      {
+        "callee": "touch",
+        "id": "loan:0",
+        "kind": "loan",
+        "parameter": "buf",
+        "range": {
+          "endByte": 344,
+          "range": {
+            "end": {
+              "character": 20,
+              "line": 21
+            },
+            "start": {
+              "character": 17,
+              "line": 21
+            }
+          },
+          "startByte": 341
+        },
+        "state": "Suspended"
+      },
+      {
+        "actions": [],
+        "id": "cleanup:0",
+        "kind": "cleanup",
+        "range": {
+          "endByte": 52,
+          "range": {
+            "end": {
+              "character": 1,
+              "line": 2
+            },
+            "start": {
+              "character": 37,
+              "line": 0
+            }
+          },
+          "startByte": 37
+        },
+        "state": "Planned"
+      },
+      {
+        "actions": [],
+        "id": "cleanup:1",
+        "kind": "cleanup",
+        "range": {
+          "endByte": 122,
+          "range": {
+            "end": {
+              "character": 1,
+              "line": 7
+            },
+            "start": {
+              "character": 35,
+              "line": 4
+            }
+          },
+          "startByte": 89
+        },
+        "state": "Planned"
+      },
+      {
+        "actions": [],
+        "id": "cleanup:2",
+        "kind": "cleanup",
+        "range": {
+          "endByte": 189,
+          "range": {
+            "end": {
+              "character": 1,
+              "line": 12
+            },
+            "start": {
+              "character": 37,
+              "line": 9
+            }
+          },
+          "startByte": 161
+        },
+        "state": "Planned"
+      },
+      {
+        "actions": [
+          {
+            "borrowId": 0,
+            "kind": "endBorrow"
+          }
+        ],
+        "id": "cleanup:3",
+        "kind": "cleanup",
+        "range": {
+          "endByte": 323,
+          "range": {
+            "end": {
+              "character": 3,
+              "line": 20
+            },
+            "start": {
+              "character": 2,
+              "line": 17
+            }
+          },
+          "startByte": 270
+        },
+        "state": "Planned"
+      },
+      {
+        "actions": [
+          {
+            "bindingIndex": 3,
+            "kind": "dropBinding"
+          }
+        ],
+        "id": "cleanup:4",
+        "kind": "cleanup",
+        "range": {
+          "endByte": 385,
+          "range": {
+            "end": {
+              "character": 1,
+              "line": 24
+            },
+            "start": {
+              "character": 19,
+              "line": 14
+            }
+          },
+          "startByte": 210
+        },
+        "state": "Planned"
+      },
+      {
+        "active": true,
+        "id": "declaration:\"inspect\"",
+        "kind": "declaration",
+        "name": "inspect",
+        "range": {
+          "endByte": 52,
+          "range": {
+            "end": {
+              "character": 1,
+              "line": 2
+            },
+            "start": {
+              "character": 0,
+              "line": 0
+            }
+          },
+          "startByte": 0
+        }
+      },
+      {
+        "active": true,
+        "id": "declaration:\"touch\"",
+        "kind": "declaration",
+        "name": "touch",
+        "range": {
+          "endByte": 122,
+          "range": {
+            "end": {
+              "character": 1,
+              "line": 7
+            },
+            "start": {
+              "character": 0,
+              "line": 4
+            }
+          },
+          "startByte": 54
+        }
+      },
+      {
+        "active": true,
+        "id": "declaration:\"consume\"",
+        "kind": "declaration",
+        "name": "consume",
+        "range": {
+          "endByte": 189,
+          "range": {
+            "end": {
+              "character": 1,
+              "line": 12
+            },
+            "start": {
+              "character": 0,
+              "line": 9
+            }
+          },
+          "startByte": 124
+        }
+      },
+      {
+        "active": true,
+        "id": "declaration:\"main\"",
+        "kind": "declaration",
+        "name": "main",
+        "range": {
+          "endByte": 385,
+          "range": {
+            "end": {
+              "character": 1,
+              "line": 24
+            },
+            "start": {
+              "character": 0,
+              "line": 14
+            }
+          },
+          "startByte": 191
+        }
+      }
+    ],
+    "schemaVersion": 1,
+    "sourceEncoding": "utf-8-to-utf-16",
+    "state": "available",
+    "transitions": [
+      {
+        "from": null,
+        "node": "binding:0",
+        "range": {
+          "end": {
+            "character": 28,
+            "line": 0
+          },
+          "start": {
+            "character": 13,
+            "line": 0
+          }
+        },
+        "source": "semantic-analysis",
+        "to": "Active"
+      },
+      {
+        "from": null,
+        "node": "binding:1",
+        "range": {
+          "end": {
+            "character": 26,
+            "line": 4
+          },
+          "start": {
+            "character": 11,
+            "line": 4
+          }
+        },
+        "source": "semantic-analysis",
+        "to": "Active"
+      },
+      {
+        "from": null,
+        "node": "binding:2",
+        "range": {
+          "end": {
+            "character": 28,
+            "line": 9
+          },
+          "start": {
+            "character": 13,
+            "line": 9
+          }
+        },
+        "source": "semantic-analysis",
+        "to": "Dropped"
+      },
+      {
+        "from": null,
+        "node": "binding:3",
+        "range": {
+          "end": {
+            "character": 24,
+            "line": 15
+          },
+          "start": {
+            "character": 2,
+            "line": 15
+          }
+        },
+        "source": "semantic-analysis",
+        "to": "Active"
+      },
+      {
+        "from": null,
+        "node": "binding:4",
+        "range": {
+          "end": {
+            "character": 30,
+            "line": 16
+          },
+          "start": {
+            "character": 2,
+            "line": 16
+          }
+        },
+        "source": "semantic-analysis",
+        "to": "Moved"
+      },
+      {
+        "from": null,
+        "node": "binding:5",
+        "range": {
+          "end": {
+            "character": 23,
+            "line": 18
+          },
+          "start": {
+            "character": 4,
+            "line": 18
+          }
+        },
+        "source": "semantic-analysis",
+        "to": "Active"
+      }
+    ]
+  },
+  "semanticModel": {
+    "argumentRoles": [
+      {
+        "argumentRange": {
+          "endByte": 317,
+          "range": {
+            "end": {
+              "character": 21,
+              "line": 19
+            },
+            "start": {
+              "character": 17,
+              "line": 19
+            }
+          },
+          "startByte": 313
+        },
+        "callRange": {
+          "endByte": 318,
+          "range": {
+            "end": {
+              "character": 22,
+              "line": 19
+            },
+            "start": {
+              "character": 4,
+              "line": 19
+            }
+          },
+          "startByte": 300
+        },
+        "callee": "inspect",
+        "parameter": "buf",
+        "role": "abs",
+        "source": "inferred"
+      },
+      {
+        "argumentRange": {
+          "endByte": 344,
+          "range": {
+            "end": {
+              "character": 20,
+              "line": 21
+            },
+            "start": {
+              "character": 17,
+              "line": 21
+            }
+          },
+          "startByte": 341
+        },
+        "callRange": {
+          "endByte": 345,
+          "range": {
+            "end": {
+              "character": 21,
+              "line": 21
+            },
+            "start": {
+              "character": 2,
+              "line": 21
+            }
+          },
+          "startByte": 326
+        },
+        "callee": "touch",
+        "parameter": "buf",
+        "role": "ins",
+        "source": "explicit"
+      },
+      {
+        "argumentRange": {
+          "endByte": 369,
+          "range": {
+            "end": {
+              "character": 22,
+              "line": 22
+            },
+            "start": {
+              "character": 19,
+              "line": 22
+            }
+          },
+          "startByte": 366
+        },
+        "callRange": {
+          "endByte": 370,
+          "range": {
+            "end": {
+              "character": 23,
+              "line": 22
+            },
+            "start": {
+              "character": 2,
+              "line": 22
+            }
+          },
+          "startByte": 349
+        },
+        "callee": "consume",
+        "parameter": "buf",
+        "role": "dat",
+        "source": "explicit"
+      }
+    ],
+    "bindings": [
+      {
+        "access": "Mutable",
+        "index": 0,
+        "indexed": {
+          "bounds": "0 <= index < length",
+          "elementType": "u8",
+          "outOfBounds": "deterministic runtime trap"
+        },
+        "name": "buf",
+        "ownership": "Active",
+        "range": {
+          "end": {
+            "character": 28,
+            "line": 0
+          },
+          "start": {
+            "character": 13,
+            "line": 0
+          }
+        },
+        "role": "abs",
+        "type": "Buffer"
+      },
+      {
+        "access": "Mutable",
+        "index": 1,
+        "indexed": {
+          "bounds": "0 <= index < length",
+          "elementType": "u8",
+          "outOfBounds": "deterministic runtime trap"
+        },
+        "name": "buf",
+        "ownership": "Active",
+        "range": {
+          "end": {
+            "character": 26,
+            "line": 4
+          },
+          "start": {
+            "character": 11,
+            "line": 4
+          }
+        },
+        "role": "ins",
+        "type": "Buffer"
+      },
+      {
+        "access": "Mutable",
+        "index": 2,
+        "indexed": {
+          "bounds": "0 <= index < length",
+          "elementType": "u8",
+          "outOfBounds": "deterministic runtime trap"
+        },
+        "name": "buf",
+        "ownership": "Dropped",
+        "range": {
+          "end": {
+            "character": 28,
+            "line": 9
+          },
+          "start": {
+            "character": 13,
+            "line": 9
+          }
+        },
+        "role": "dat",
+        "type": "Buffer"
+      },
+      {
+        "access": "Mutable",
+        "index": 3,
+        "name": "count",
+        "ownership": "Active",
+        "range": {
+          "end": {
+            "character": 24,
+            "line": 15
+          },
+          "start": {
+            "character": 2,
+            "line": 15
+          }
+        },
+        "role": "erg",
+        "type": "u64"
+      },
+      {
+        "access": "Mutable",
+        "index": 4,
+        "indexed": {
+          "bounds": "0 <= index < length",
+          "elementType": "u8",
+          "outOfBounds": "deterministic runtime trap"
+        },
+        "name": "buf",
+        "ownership": "Moved",
+        "range": {
+          "end": {
+            "character": 30,
+            "line": 16
+          },
+          "start": {
+            "character": 2,
+            "line": 16
+          }
+        },
+        "role": "erg",
+        "type": "Buffer"
+      },
+      {
+        "access": "Mutable",
+        "index": 5,
+        "indexed": {
+          "bounds": "0 <= index < length",
+          "elementType": "u8",
+          "outOfBounds": "deterministic runtime trap"
+        },
+        "name": "view",
+        "ownership": "Active",
+        "range": {
+          "end": {
+            "character": 23,
+            "line": 18
+          },
+          "start": {
+            "character": 4,
+            "line": 18
+          }
+        },
+        "role": "abs",
+        "type": "Buffer"
+      }
+    ],
+    "borrows": [
+      {
+        "field": null,
+        "id": 0,
+        "originRange": {
+          "endByte": 295,
+          "range": {
+            "end": {
+              "character": 23,
+              "line": 18
+            },
+            "start": {
+              "character": 4,
+              "line": 18
+            }
+          },
+          "startByte": 276
+        },
+        "owner": "buf",
+        "scopeDepth": 2
+      }
+    ],
+    "cleanup": [
+      {
+        "actions": [],
+        "depth": 0,
+        "range": {
+          "endByte": 52,
+          "range": {
+            "end": {
+              "character": 1,
+              "line": 2
+            },
+            "start": {
+              "character": 37,
+              "line": 0
+            }
+          },
+          "startByte": 37
+        }
+      },
+      {
+        "actions": [],
+        "depth": 0,
+        "range": {
+          "endByte": 122,
+          "range": {
+            "end": {
+              "character": 1,
+              "line": 7
+            },
+            "start": {
+              "character": 35,
+              "line": 4
+            }
+          },
+          "startByte": 89
+        }
+      },
+      {
+        "actions": [],
+        "depth": 0,
+        "range": {
+          "endByte": 189,
+          "range": {
+            "end": {
+              "character": 1,
+              "line": 12
+            },
+            "start": {
+              "character": 37,
+              "line": 9
+            }
+          },
+          "startByte": 161
+        }
+      },
+      {
+        "actions": [
+          {
+            "borrowId": 0,
+            "kind": "endBorrow"
+          }
+        ],
+        "depth": 1,
+        "range": {
+          "endByte": 323,
+          "range": {
+            "end": {
+              "character": 3,
+              "line": 20
+            },
+            "start": {
+              "character": 2,
+              "line": 17
+            }
+          },
+          "startByte": 270
+        }
+      },
+      {
+        "actions": [
+          {
+            "bindingIndex": 3,
+            "kind": "dropBinding"
+          }
+        ],
+        "depth": 0,
+        "range": {
+          "endByte": 385,
+          "range": {
+            "end": {
+              "character": 1,
+              "line": 24
+            },
+            "start": {
+              "character": 19,
+              "line": 14
+            }
+          },
+          "startByte": 210
+        }
+      }
+    ],
+    "conditionals": [],
+    "declarations": [
+      {
+        "active": true,
+        "contract": null,
+        "limitless": null,
+        "name": "inspect",
+        "range": {
+          "endByte": 52,
+          "range": {
+            "end": {
+              "character": 1,
+              "line": 2
+            },
+            "start": {
+              "character": 0,
+              "line": 0
+            }
+          },
+          "startByte": 0
+        }
+      },
+      {
+        "active": true,
+        "contract": null,
+        "limitless": null,
+        "name": "touch",
+        "range": {
+          "endByte": 122,
+          "range": {
+            "end": {
+              "character": 1,
+              "line": 7
+            },
+            "start": {
+              "character": 0,
+              "line": 4
+            }
+          },
+          "startByte": 54
+        }
+      },
+      {
+        "active": true,
+        "contract": null,
+        "limitless": null,
+        "name": "consume",
+        "range": {
+          "endByte": 189,
+          "range": {
+            "end": {
+              "character": 1,
+              "line": 12
+            },
+            "start": {
+              "character": 0,
+              "line": 9
+            }
+          },
+          "startByte": 124
+        }
+      },
+      {
+        "active": true,
+        "contract": null,
+        "limitless": null,
+        "name": "main",
+        "range": {
+          "endByte": 385,
+          "range": {
+            "end": {
+              "character": 1,
+              "line": 24
+            },
+            "start": {
+              "character": 0,
+              "line": 14
+            }
+          },
+          "startByte": 191
+        }
+      }
+    ],
+    "document": {
+      "uri": "file:///tmp/probe_scalar_roles.act",
+      "version": 1
+    },
+    "literals": [
+      {
+        "kind": "integer",
+        "range": {
+          "endByte": 49,
+          "range": {
+            "end": {
+              "character": 10,
+              "line": 1
+            },
+            "start": {
+              "character": 9,
+              "line": 1
+            }
+          },
+          "startByte": 48
+        },
+        "suffix": null,
+        "type": null,
+        "value": "1"
+      },
+      {
+        "kind": "integer",
+        "range": {
+          "endByte": 106,
+          "range": {
+            "end": {
+              "character": 15,
+              "line": 5
+            },
+            "start": {
+              "character": 14,
+              "line": 5
+            }
+          },
+          "startByte": 105
+        },
+        "suffix": null,
+        "type": null,
+        "value": "1"
+      },
+      {
+        "kind": "integer",
+        "range": {
+          "endByte": 119,
+          "range": {
+            "end": {
+              "character": 10,
+              "line": 6
+            },
+            "start": {
+              "character": 9,
+              "line": 6
+            }
+          },
+          "startByte": 118
+        },
+        "suffix": null,
+        "type": null,
+        "value": "0"
+      },
+      {
+        "kind": "integer",
+        "range": {
+          "endByte": 186,
+          "range": {
+            "end": {
+              "character": 10,
+              "line": 11
+            },
+            "start": {
+              "character": 9,
+              "line": 11
+            }
+          },
+          "startByte": 185
+        },
+        "suffix": null,
+        "type": null,
+        "value": "0"
+      },
+      {
+        "kind": "integer",
+        "range": {
+          "endByte": 235,
+          "range": {
+            "end": {
+              "character": 23,
+              "line": 15
+            },
+            "start": {
+              "character": 19,
+              "line": 15
+            }
+          },
+          "startByte": 231
+        },
+        "suffix": "u64",
+        "type": "u64",
+        "value": "0"
+      },
+      {
+        "kind": "integer",
+        "range": {
+          "endByte": 265,
+          "range": {
+            "end": {
+              "character": 28,
+              "line": 16
+            },
+            "start": {
+              "character": 27,
+              "line": 16
+            }
+          },
+          "startByte": 264
+        },
+        "suffix": null,
+        "type": null,
+        "value": "8"
+      },
+      {
+        "kind": "integer",
+        "range": {
+          "endByte": 382,
+          "range": {
+            "end": {
+              "character": 10,
+              "line": 23
+            },
+            "start": {
+              "character": 9,
+              "line": 23
+            }
+          },
+          "startByte": 381
+        },
+        "suffix": null,
+        "type": null,
+        "value": "0"
+      }
+    ],
+    "loans": [
+      {
+        "callee": "touch",
+        "id": 0,
+        "originRange": {
+          "endByte": 344,
+          "range": {
+            "end": {
+              "character": 20,
+              "line": 21
+            },
+            "start": {
+              "character": 17,
+              "line": 21
+            }
+          },
+          "startByte": 341
+        },
+        "owner": "buf",
+        "parameter": "buf"
+      }
+    ],
+    "packs": [],
+    "serializations": [],
+    "state": "available",
+    "target": {
+      "architecture": "X86_64",
+      "capabilities": [
+        "semantic-analysis",
+        "ownership-records",
+        "pack-layouts",
+        "checked-indexing",
+        "hosted-runtime"
+      ],
+      "endianness": "Little",
+      "entryContract": "hosted",
+      "objectFormat": "Elf",
+      "platform": "unix",
+      "pointerWidth": "U64",
+      "triple": "x86_64-unknown-linux-gnu"
+    }
+  }
+}

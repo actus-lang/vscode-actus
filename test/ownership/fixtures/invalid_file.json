@@ -1,0 +1,15 @@
+{
+  "memoryGraph": {
+    "complete": false,
+    "edges": [],
+    "nodes": [],
+    "reason": "semantic model unavailable",
+    "schemaVersion": 1,
+    "state": "invalid",
+    "transitions": []
+  },
+  "semanticModel": {
+    "facts": [],
+    "state": "invalid"
+  }
+}

@@ -1,5 +1,23 @@
+import {
+  buildCleanupActionRow,
+  buildTransitionRow,
+  formatCompilerState,
+  readLspRange,
+  resolveBindingReference,
+} from './ownershipTransitions';
+
 export type OwnershipRole = 'verb' | 'erg' | 'abs' | 'ins' | 'dat' | 'drop';
-export type OwnershipEventKind = 'verb' | 'bind' | 'value' | 'view' | 'loan' | 'transfer' | 'cleanup';
+export type OwnershipEventKind =
+  | 'verb'
+  | 'bind'
+  | 'value'
+  | 'view'
+  | 'loan'
+  | 'transfer'
+  | 'transition'
+  | 'cleanup';
+
+export const SUPPORTED_MEMORY_GRAPH_SCHEMA_VERSION = 1;
 
 const SCALAR_NAMED_TYPES = new Set(['Int', 'Bool', 'Usize', 'f32', 'f64']);
 const SCALAR_INT_PATTERN = /^[ui](?:[1-9]|[1-9][0-9]|1[01][0-9]|12[0-8])$/;
@@ -27,7 +45,9 @@ export interface LspRange {
 }
 
 export interface RawMemoryGraph {
+  schemaVersion?: number;
   state?: string;
+  complete?: boolean;
   reason?: string;
   document?: { uri?: string; version?: number };
   nodes?: Array<Record<string, unknown>>;
@@ -124,21 +144,18 @@ export function normalizeRole(value: unknown): OwnershipRole {
 }
 
 function readRange(value: unknown): LspRange {
-  const candidate = value as Partial<LspRange> | undefined;
-  if (
-    candidate?.start &&
-    candidate?.end &&
-    typeof candidate.start.line === 'number' &&
-    typeof candidate.start.character === 'number' &&
-    typeof candidate.end.line === 'number' &&
-    typeof candidate.end.character === 'number'
-  ) {
-    return {
-      start: { line: candidate.start.line, character: candidate.start.character },
-      end: { line: candidate.end.line, character: candidate.end.character },
-    };
+  return readLspRange(value) ?? ZERO_RANGE;
+}
+
+function formatUnavailableReason(serverReason: string | undefined): string {
+  if (!serverReason || !serverReason.trim()) {
+    return 'Open an Actus file that checks with the language server running.';
   }
-  return ZERO_RANGE;
+  const trimmed = serverReason.trim();
+  if (/file that checks/i.test(trimmed)) {
+    return trimmed;
+  }
+  return `${trimmed} — the Actus Ownership panel requires a file that checks.`;
 }
 
 export function buildOwnershipGraph(
@@ -146,13 +163,28 @@ export function buildOwnershipGraph(
   semanticModel?: RawSemanticModel | null,
   fileName?: string,
 ): OwnershipGraphSnapshot {
+  if (
+    memoryGraph &&
+    typeof memoryGraph.schemaVersion === 'number' &&
+    memoryGraph.schemaVersion !== SUPPORTED_MEMORY_GRAPH_SCHEMA_VERSION
+  ) {
+    return {
+      state: 'unavailable',
+      reason: `Unsupported actus/memoryGraph schemaVersion ${memoryGraph.schemaVersion} (expected ${SUPPORTED_MEMORY_GRAPH_SCHEMA_VERSION}). Please update the Actus VS Code extension.`,
+      fileName,
+      bindings: [],
+      rows: [],
+      laneCount: 0,
+    };
+  }
+
   if (!memoryGraph || memoryGraph.state !== 'available') {
     const rawState = memoryGraph?.state;
     const state =
       rawState === 'partial' || rawState === 'invalid' ? rawState : 'unavailable';
     return {
       state,
-      reason: memoryGraph?.reason ?? 'Open a valid Actus file with the language server running.',
+      reason: formatUnavailableReason(memoryGraph?.reason),
       fileName,
       bindings: [],
       rows: [],
@@ -169,28 +201,17 @@ export function buildOwnershipGraph(
 
   const bindings: BindingSummary[] = [];
   const bindingById = new Map<string, BindingSummary>();
+  const declarations: Array<{ name: string; active: boolean; range: LspRange }> = [];
   const nodes = memoryGraph.nodes ?? [];
   const edges = memoryGraph.edges ?? [];
   const rows: OwnershipEventRow[] = [];
 
   for (const node of nodes) {
     if (node.kind === 'declaration' && typeof node.name === 'string') {
-      const range = readRange(node.range);
-      rows.push({
-        id: `verb:${node.name}:${range.start.line}`,
-        bindingId: `verb:${node.name}`,
-        bindingName: node.name,
-        verbName: node.name,
-        role: 'verb',
-        kind: 'verb',
-        state: node.active === false ? 'Inactive' : 'Scope',
-        summary: `verb ${node.name}`,
-        detail: 'Action scope trunk',
-        lane: 0,
-        parentLane: 0,
-        line: range.start.line + 1,
-        character: range.start.character + 1,
-        range,
+      declarations.push({
+        name: node.name,
+        active: node.active !== false,
+        range: readRange(node.range),
       });
       continue;
     }
@@ -205,7 +226,7 @@ export function buildOwnershipGraph(
       name: typeof node.name === 'string' ? node.name : node.id,
       role: normalizeRole(node.role),
       typeName: semanticTypes.get(node.id),
-      state: typeof node.state === 'string' ? node.state : 'Active',
+      state: formatCompilerState(node.state, 'Active'),
       lane,
       range: readRange(node.range),
     };
@@ -249,11 +270,11 @@ export function buildOwnershipGraph(
       continue;
     }
     if (node.kind === 'view') {
-      const owner = bindingById.get(ownerByTarget.get(node.id) ?? '');
+      const range = readRange(node.range);
+      const owner = resolveBindingReference(ownerByTarget.get(node.id), range, bindingById, bindings);
       if (!owner) continue;
       const borrowId = Number(node.id.replace('borrow:', ''));
       if (Number.isFinite(borrowId)) borrowOwners.set(borrowId, owner);
-      const range = readRange(node.range);
       rows.push({
         id: node.id,
         bindingId: owner.id,
@@ -261,9 +282,9 @@ export function buildOwnershipGraph(
         bindingType: owner.typeName,
         role: 'abs',
         kind: 'view',
-        state: typeof node.state === 'string' ? node.state : 'Frozen',
+        state: formatCompilerState(node.state, 'Frozen'),
         summary: `abs view of ${owner.name}`,
-        detail: 'Read-only borrow (owner frozen)',
+        detail: 'Read-only abs view (owner frozen)',
         lane: owner.lane,
         parentLane: owner.lane,
         line: range.start.line + 1,
@@ -271,11 +292,11 @@ export function buildOwnershipGraph(
         range,
       });
     } else if (node.kind === 'loan') {
-      const owner = bindingById.get(ownerByTarget.get(node.id) ?? '');
+      const range = readRange(node.range);
+      const owner = resolveBindingReference(ownerByTarget.get(node.id), range, bindingById, bindings);
       if (!owner) continue;
       const callee = typeof node.callee === 'string' ? node.callee : 'call';
       const param = typeof node.parameter === 'string' ? node.parameter : 'arg';
-      const range = readRange(node.range);
       rows.push({
         id: node.id,
         bindingId: owner.id,
@@ -283,9 +304,9 @@ export function buildOwnershipGraph(
         bindingType: owner.typeName,
         role: 'ins',
         kind: 'loan',
-        state: typeof node.state === 'string' ? node.state : 'Suspended',
+        state: formatCompilerState(node.state, 'Suspended'),
         summary: `ins ${owner.name} -> ${callee}(${param}:)`,
-        detail: 'Exclusive call-scope loan (restored after call)',
+        detail: 'Exclusive ins loan (returned after call)',
         lane: owner.lane,
         parentLane: owner.lane,
         line: range.start.line + 1,
@@ -296,73 +317,93 @@ export function buildOwnershipGraph(
       const range = readRange(node.range);
       const actions = Array.isArray(node.actions) ? node.actions : [];
       actions.forEach((rawAction, actionIdx) => {
-        const action = rawAction as Record<string, unknown>;
-        if (action.kind === 'dropBinding' && typeof action.bindingIndex === 'number') {
-          const owner = bindingById.get(`binding:${action.bindingIndex}`);
-          if (!owner || isScalarType(owner.typeName)) return;
-          rows.push({
-            id: `${node.id}:drop:${actionIdx}`,
-            bindingId: owner.id,
-            bindingName: owner.name,
-            bindingType: owner.typeName,
-            role: 'drop',
-            kind: 'cleanup',
-            state: 'Dropped',
-            summary: `drop ${owner.name}`,
-            detail: 'Deterministic LIFO scope cleanup',
-            lane: owner.lane,
-            parentLane: owner.lane,
-            line: range.start.line + 1,
-            character: range.start.character + 1,
-            range,
-          });
-        } else if (action.kind === 'endBorrow' && typeof action.borrowId === 'number') {
-          const owner = borrowOwners.get(action.borrowId);
-          if (!owner) return;
-          rows.push({
-            id: `${node.id}:endBorrow:${actionIdx}`,
-            bindingId: owner.id,
-            bindingName: owner.name,
-            bindingType: owner.typeName,
-            role: 'abs',
-            kind: 'cleanup',
-            state: 'Active',
-            summary: `end view on ${owner.name}`,
-            detail: 'Owner unfrozen after view ends',
-            lane: owner.lane,
-            parentLane: owner.lane,
-            line: range.start.line + 1,
-            character: range.start.character + 1,
-            range,
-          });
+        const row = buildCleanupActionRow(
+          node.id as string,
+          actionIdx,
+          rawAction as Record<string, unknown>,
+          range,
+          bindingById,
+          borrowOwners,
+        );
+        if (row) {
+          rows.push(row);
         }
       });
     }
   }
 
-  for (const [idx, argRole] of (semanticModel?.argumentRoles ?? []).entries()) {
-    const role = normalizeRole(argRole.role);
-    if (role !== 'dat') continue;
-    const callee = typeof argRole.callee === 'string' ? argRole.callee : 'call';
-    const param = typeof argRole.parameter === 'string' ? argRole.parameter : 'arg';
-    const range = readRange(argRole.argumentRange ?? argRole.callRange);
-    const movedOwner = bindings.find(b => b.state.toLowerCase() === 'moved') ?? bindings[0];
-    if (!movedOwner) continue;
+  let hasMovedTransition = false;
+  for (const [idx, entry] of (memoryGraph.transitions ?? []).entries()) {
+    const row = buildTransitionRow(idx, entry, bindingById, bindings, ZERO_RANGE);
+    if (row) {
+      if (row.kind === 'transfer') {
+        hasMovedTransition = true;
+      }
+      rows.push(row);
+    }
+  }
+
+  if (!hasMovedTransition) {
+    const movedBindings = bindings.filter(b => b.state.toLowerCase() === 'moved');
+    for (const [idx, argRole] of (semanticModel?.argumentRoles ?? []).entries()) {
+      const role = normalizeRole(argRole.role);
+      if (role !== 'dat') continue;
+      const range = readRange(argRole.argumentRange ?? argRole.callRange);
+      const explicitOwner = resolveBindingReference(
+        argRole.bindingIndex ?? argRole.owner ?? argRole.binding,
+        range,
+        bindingById,
+        bindings,
+      );
+      const movedOwner = explicitOwner ?? (movedBindings.length === 1 ? movedBindings[0] : undefined);
+      if (!movedOwner || isScalarType(movedOwner.typeName)) continue;
+      const callee = typeof argRole.callee === 'string' ? argRole.callee : 'call';
+      const param = typeof argRole.parameter === 'string' ? argRole.parameter : 'arg';
+      rows.push({
+        id: `argRole:${idx}`,
+        bindingId: movedOwner.id,
+        bindingName: movedOwner.name,
+        bindingType: movedOwner.typeName,
+        role: 'dat',
+        kind: 'transfer',
+        state: 'Moved',
+        summary: `dat ${movedOwner.name} -> ${callee}(${param}:)`,
+        detail: 'Terminal ownership transfer to callee',
+        lane: movedOwner.lane,
+        parentLane: movedOwner.lane,
+        line: range.start.line + 1,
+        character: range.start.character + 1,
+        range,
+      });
+    }
+  }
+
+  // Only emit declaration headers that enclose at least one binding or event,
+  // so struct/enum declarations without bindings are not shown as empty verbs.
+  for (const decl of declarations) {
+    const hasChild = rows.some(
+      row =>
+        row.range.start.line >= decl.range.start.line &&
+        row.range.start.line <= decl.range.end.line,
+    );
+    if (!hasChild) {
+      continue;
+    }
     rows.push({
-      id: `argRole:${idx}`,
-      bindingId: movedOwner.id,
-      bindingName: movedOwner.name,
-      bindingType: movedOwner.typeName,
-      role: 'dat',
-      kind: 'transfer',
-      state: 'Moved',
-      summary: `dat ${movedOwner.name} -> ${callee}(${param}:)`,
-      detail: 'Terminal ownership transfer to callee',
-      lane: movedOwner.lane,
-      parentLane: movedOwner.lane,
-      line: range.start.line + 1,
-      character: range.start.character + 1,
-      range,
+      id: `verb:${decl.name}:${decl.range.start.line}`,
+      bindingId: `verb:${decl.name}`,
+      bindingName: decl.name,
+      verbName: decl.name,
+      role: 'verb',
+      kind: 'verb',
+      state: decl.active ? 'Scope' : 'Inactive',
+      summary: `verb ${decl.name}`,
+      detail: 'Action scope trunk',
+      lane: 0,
+      parentLane: 0,
+      line: decl.range.start.line + 1,
+      character: decl.range.start.character + 1,
+      range: decl.range,
     });
   }
 
@@ -512,8 +553,10 @@ function eventOrder(kind: OwnershipEventKind): number {
       return 2;
     case 'transfer':
       return 3;
-    case 'cleanup':
+    case 'transition':
       return 4;
+    case 'cleanup':
+      return 5;
   }
 }
 

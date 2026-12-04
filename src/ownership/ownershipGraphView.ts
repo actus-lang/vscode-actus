@@ -471,7 +471,10 @@ export function renderOwnershipGraphHtml(cspSource: string): string {
       }
 
       if (!html) {
-        listEl.innerHTML = '<div class="empty">No ownership transitions match the current filter.</div>';
+        const emptyMsg = snapshot.rows.length === 0
+          ? 'No bindings or ownership events reported by the compiler for this file.'
+          : 'No ownership transitions match the current filter.';
+        listEl.innerHTML = '<div class="empty">' + emptyMsg + '</div>';
         return;
       }
 

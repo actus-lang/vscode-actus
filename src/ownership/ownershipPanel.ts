@@ -11,7 +11,6 @@ import {
   type RawSemanticModel,
 } from './ownershipGraphModel';
 import { renderOwnershipGraphHtml } from './ownershipGraphView';
-import { analyzeActusSourceOwnership } from './sourceOwnershipAnalyzer';
 
 export const OWNERSHIP_GRAPH_VIEW_ID = 'actus.ownershipGraph';
 
@@ -84,9 +83,19 @@ export class ActusOwnershipPanel implements vscode.WebviewViewProvider, vscode.D
     this.activeDocumentUri = document.uri;
     const fileName = path.basename(document.uri.fsPath || document.fileName);
     const client = this.getClient();
-    let snapshot: OwnershipGraphSnapshot | undefined;
+    let snapshot: OwnershipGraphSnapshot;
 
-    if (client && client.isRunning()) {
+    if (!client || !client.isRunning()) {
+      snapshot = buildOwnershipGraph(
+        {
+          schemaVersion: 1,
+          state: 'unavailable',
+          reason: 'Actus language server is not running',
+        },
+        undefined,
+        fileName,
+      );
+    } else {
       const params = {
         textDocument: {
           uri: document.uri.toString(),
@@ -98,17 +107,19 @@ export class ActusOwnershipPanel implements vscode.WebviewViewProvider, vscode.D
           client.sendRequest<RawMemoryGraph>('actus/memoryGraph', params),
           client.sendRequest<RawSemanticModel>('actus/semanticModel', params).catch(() => undefined),
         ]);
-        const lspSnapshot = buildOwnershipGraph(memoryGraph, semanticModel, fileName);
-        if (lspSnapshot.state === 'available' && lspSnapshot.rows.length > 0) {
-          snapshot = lspSnapshot;
-        }
-      } catch {
-        // Fall through to local Actus source ownership analyzer.
+        snapshot = buildOwnershipGraph(memoryGraph, semanticModel, fileName);
+      } catch (err) {
+        const detail = err instanceof Error ? err.message : 'request failed';
+        snapshot = buildOwnershipGraph(
+          {
+            schemaVersion: 1,
+            state: 'unavailable',
+            reason: `Could not query actus/memoryGraph (${detail})`,
+          },
+          undefined,
+          fileName,
+        );
       }
-    }
-
-    if (!snapshot) {
-      snapshot = analyzeActusSourceOwnership(document.getText(), fileName);
     }
 
     this.latestSnapshot = snapshot;

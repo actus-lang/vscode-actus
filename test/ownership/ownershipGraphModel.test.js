@@ -6,9 +6,6 @@ const {
   filterOwnershipRows,
   findBindingAtPosition,
 } = require('../../out/ownership/ownershipGraphModel.js');
-const {
-  analyzeActusSourceOwnership,
-} = require('../../out/ownership/sourceOwnershipAnalyzer.js');
 
 const SAMPLE_MEMORY_GRAPH = {
   state: 'available',
@@ -101,58 +98,6 @@ test('returns unavailable snapshot gracefully when memoryGraph is missing or inv
 
   const invalid = buildOwnershipGraph({ state: 'invalid', reason: 'parse error' }, undefined, 'broken.act');
   assert.equal(invalid.state, 'invalid');
-  assert.equal(invalid.reason, 'parse error');
-});
-
-test('source ownership analyzer extracts erg, abs, ins, dat, case dat, and scope drops for multi-file modules', () => {
-  const source = [
-    '"""Docstring with erg fake: Int = 0"""',
-    'verb file_training_metrics(dat metrics: TrainingMetrics) -> teaching::TeachingMetrics {',
-    '  erg request_id: u64 = 0u64;',
-    '  return training_metrics_to_teaching(',
-    '    metrics: abs metrics,',
-    '    request_id: erg request_id',
-    '  );',
-    '}',
-    'verb train(ins brain: Brain, abs record: Buffer) {',
-    '  erg adapted = adapt(input: abs record);',
-    '  case dat adapted {',
-    '    Result.Ok(_) => {},',
-    '  };',
-    '}',
-  ].join('\n');
-
-  const snapshot = analyzeActusSourceOwnership(source, 'flush.act');
-  assert.equal(snapshot.state, 'available');
-  assert.equal(snapshot.bindings.some(b => b.name === 'fake'), false, 'must ignore docstrings');
-  assert.equal(snapshot.bindings.map(b => b.name).join(','), 'metrics,request_id,brain,record,adapted');
-  assert.equal(snapshot.rows.some(r => r.role === 'abs' && r.summary.includes('metrics -> training_metrics_to_teaching(metrics:)')), true);
-  assert.equal(snapshot.rows.some(r => r.role === 'dat' && r.summary === 'case dat adapted'), true);
-  assert.equal(snapshot.rows.some(r => r.role === 'drop' && r.summary.includes('request_id')), false);
-  assert.equal(snapshot.rows.some(r => r.role === 'drop' && r.summary.includes('metrics')), true);
-
-  // Verify GitLens topology: verb trunks sit on lane 0, abs views fork out & merge back,
-  // derived bindings branch from their parent's lane, and drops merge back to trunk 0.
-  const verbRows = snapshot.rows.filter(r => r.kind === 'verb');
-  assert.equal(verbRows.length, 2);
-  assert.equal(verbRows.every(r => r.lane === 0), true);
-
-  const absRow = snapshot.rows.find(r => r.kind === 'view' && r.bindingName === 'metrics');
-  const metricsBind = snapshot.rows.find(r => r.kind === 'bind' && r.bindingName === 'metrics');
-  assert.ok(absRow && metricsBind);
-  assert.equal(absRow.lane, metricsBind.lane, 'abs view sits cleanly on its owner lane without crossing other lanes');
-
-  const adaptedBind = snapshot.rows.find(r => r.kind === 'bind' && r.bindingName === 'adapted');
-  const recordBind = snapshot.rows.find(r => r.kind === 'bind' && r.bindingName === 'record');
-  assert.ok(adaptedBind && recordBind);
-  assert.equal(adaptedBind.parentLane, recordBind.lane, 'derived binding should branch from record lane');
-
-  const dropRow = snapshot.rows.find(r => r.kind === 'cleanup' && r.bindingName === 'metrics');
-  assert.ok(dropRow);
-  assert.equal(dropRow.mergeToLane, undefined, 'scope drop ends cleanly at its badge with no trailing line');
-  assert.equal(
-    (dropRow.railsBelow ?? []).some(r => r.bindingId === dropRow.bindingId),
-    false,
-    'dropped binding must not continue below its drop row',
-  );
+  assert.match(invalid.reason || '', /parse error/);
+  assert.match(invalid.reason || '', /file that checks/i);
 });
