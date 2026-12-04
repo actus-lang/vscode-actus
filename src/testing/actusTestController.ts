@@ -5,16 +5,18 @@ import { runActusCommand } from '../commands/commandExecution';
 import { readActusConfiguration } from '../extensionConfiguration';
 import { resolveWorkingActusCommand } from '../toolchain/toolchainManager';
 import {
-  buildActusTestArgs,
+  classifyTestOutcome,
   colorizeActusTestOutput,
   discoverMetaTests,
-  matchTestResult,
+  findActusProjectRoot,
   parseActusTestOutput,
+  planTestRuns,
 } from './testDiscovery';
 
 interface TestMetadata {
-  kind: 'file' | 'test';
+  kind: 'project' | 'file' | 'test';
   fileUri: vscode.Uri;
+  projectRoot: string;
   testName?: string;
 }
 
@@ -44,7 +46,7 @@ export class ActusTestController implements vscode.Disposable {
       watcher,
       watcher.onDidCreate(uri => void this.refreshFile(uri)),
       watcher.onDidChange(uri => void this.refreshFile(uri)),
-      watcher.onDidDelete(uri => this.controller.items.delete(uri.toString())),
+      watcher.onDidDelete(uri => this.removeFileItem(uri)),
       vscode.workspace.onDidChangeWorkspaceFolders(() => void this.discoverWorkspaceTests()),
       vscode.workspace.onDidOpenTextDocument(doc => {
         if (doc.languageId === 'actus' && doc.uri.scheme === 'file') {
@@ -92,20 +94,46 @@ export class ActusTestController implements vscode.Disposable {
       const text = Buffer.from(bytes).toString('utf8');
       this.updateFileItems(uri, text);
     } catch {
-      this.controller.items.delete(uri.toString());
+      this.removeFileItem(uri);
     }
+  }
+
+  private removeFileItem(uri: vscode.Uri): void {
+    const fileId = uri.toString();
+    this.controller.items.forEach(projectItem => {
+      if (projectItem.children.get(fileId)) {
+        projectItem.children.delete(fileId);
+        if (projectItem.children.size === 0) {
+          this.controller.items.delete(projectItem.id);
+        }
+      }
+    });
+    this.controller.items.delete(fileId);
   }
 
   private updateFileItems(uri: vscode.Uri, text: string): void {
     const discovered = discoverMetaTests(text);
     const fileId = uri.toString();
     if (discovered.length === 0) {
-      this.controller.items.delete(fileId);
+      this.removeFileItem(uri);
       return;
     }
-    const label = vscode.workspace.asRelativePath(uri, false);
-    const fileItem = this.controller.createTestItem(fileId, label, uri);
-    this.metadata.set(fileItem, { kind: 'file', fileUri: uri });
+    const workspaceRoot = vscode.workspace.getWorkspaceFolder(uri)?.uri.fsPath;
+    const projectRoot = findActusProjectRoot(uri.fsPath, workspaceRoot);
+    const projectId = `project:${projectRoot}`;
+    let projectItem = this.controller.items.get(projectId);
+    if (!projectItem) {
+      const projectLabel = workspaceRoot && path.resolve(projectRoot) !== path.resolve(workspaceRoot)
+        ? path.relative(workspaceRoot, projectRoot).replace(/\\/g, '/')
+        : path.basename(projectRoot);
+      projectItem = this.controller.createTestItem(projectId, projectLabel, vscode.Uri.file(projectRoot));
+      this.metadata.set(projectItem, { kind: 'project', fileUri: vscode.Uri.file(projectRoot), projectRoot });
+      this.controller.items.add(projectItem);
+    }
+
+    const relLabel = path.relative(projectRoot, uri.fsPath).replace(/\\/g, '/');
+    const fileItem = this.controller.createTestItem(fileId, relLabel, uri);
+    this.metadata.set(fileItem, { kind: 'file', fileUri: uri, projectRoot });
 
     for (const entry of discovered) {
       const testId = `${fileId}::${entry.name}`;
@@ -114,10 +142,10 @@ export class ActusTestController implements vscode.Disposable {
         new vscode.Position(entry.line, entry.character),
         new vscode.Position(entry.line, entry.endCharacter),
       );
-      this.metadata.set(testItem, { kind: 'test', fileUri: uri, testName: entry.name });
+      this.metadata.set(testItem, { kind: 'test', fileUri: uri, projectRoot, testName: entry.name });
       fileItem.children.add(testItem);
     }
-    this.controller.items.add(fileItem);
+    projectItem.children.add(fileItem);
   }
 
   private async runTests(
@@ -142,57 +170,61 @@ export class ActusTestController implements vscode.Disposable {
       const workspaceRoot = configuration.workspaceFolder?.uri.fsPath;
       const command = resolveWorkingActusCommand(this.context, configuration);
 
-      // Group requested items by file so each file runs efficiently.
-      const byFile = new Map<string, vscode.TestItem[]>();
-      for (const item of queue) {
-        const meta = this.metadata.get(item);
-        if (!meta) continue;
-        const key = meta.fileUri.fsPath;
-        const list = byFile.get(key) ?? [];
-        list.push(item);
-        byFile.set(key, list);
-      }
+      const targets = queue
+        .map(item => {
+          const meta = this.metadata.get(item);
+          if (!meta || !meta.testName) {
+            return undefined;
+          }
+          return {
+            item,
+            filePath: meta.fileUri.fsPath,
+            testName: meta.testName,
+            projectRoot: meta.projectRoot,
+          };
+        })
+        .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry));
 
-      for (const [filePath, items] of byFile.entries()) {
+      const plans = planTestRuns(targets, {
+        profile: configuration.profile,
+        workspaceRoot,
+      });
+
+      for (const plan of plans) {
         if (token.isCancellationRequested) {
           break;
         }
-        const cwd = vscode.workspace.getWorkspaceFolder(vscode.Uri.file(filePath))?.uri.fsPath ?? workspaceRoot;
-        const relFile = cwd ? path.relative(cwd, filePath) : filePath;
-        const singleTest = items.length === 1 ? this.metadata.get(items[0])?.testName : undefined;
-        const args = buildActusTestArgs({
-          filePath: relFile,
-          testName: singleTest,
-          exact: Boolean(singleTest),
-          profile: configuration.profile,
-        });
-
-        for (const item of items) {
-          run.started(item);
+        for (const target of plan.targets) {
+          run.started(target.item);
         }
-        run.appendOutput(`\x1b[36m$ ${command} ${args.join(' ')}\x1b[0m\r\n`);
+        run.appendOutput(`\x1b[36m[${plan.cwd}] $ ${command} ${plan.args.join(' ')}\x1b[0m\r\n`);
         const result = await runActusCommand({
           command,
-          args,
-          cwd,
+          args: plan.args,
+          cwd: plan.cwd,
           onOutput: (_, chunk) => run.appendOutput(colorizeActusTestOutput(chunk)),
         });
-        const parsed = parseActusTestOutput(`${result.stdout}\n${result.stderr}`);
+        const combinedOutput = `${result.stdout}\n${result.stderr}`;
+        const parsed = parseActusTestOutput(combinedOutput);
 
-        for (const item of items) {
-          const name = this.metadata.get(item)?.testName;
-          const outcome = name ? matchTestResult(parsed, relFile, name) : undefined;
-          if (outcome) {
-            if (outcome.passed) {
-              run.passed(item, outcome.durationMs);
-            } else {
-              run.failed(item, new vscode.TestMessage(outcome.detail || 'Test failed'), outcome.durationMs);
-            }
-          } else if (result.exitCode === 0) {
-            run.passed(item, result.durationMs);
+        for (const target of plan.targets) {
+          const outcome = classifyTestOutcome(
+            parsed,
+            { relFilePath: target.relFilePath, testName: target.testName },
+            {
+              command,
+              args: plan.args,
+              cwd: plan.cwd,
+              exitCode: result.exitCode,
+              output: combinedOutput,
+            },
+          );
+          if (outcome.status === 'passed') {
+            run.passed(target.item, outcome.durationMs);
+          } else if (outcome.status === 'failed') {
+            run.failed(target.item, new vscode.TestMessage(outcome.message || 'Test failed'), outcome.durationMs);
           } else {
-            const detail = (result.stderr || result.stdout).trim() || `actus test exited with code ${result.exitCode ?? 'unknown'}`;
-            run.failed(item, new vscode.TestMessage(detail), result.durationMs);
+            run.errored(target.item, new vscode.TestMessage(outcome.message || 'Test did not run'), outcome.durationMs);
           }
         }
       }
