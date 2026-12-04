@@ -1,5 +1,20 @@
 export type OwnershipRole = 'verb' | 'erg' | 'abs' | 'ins' | 'dat' | 'drop';
-export type OwnershipEventKind = 'verb' | 'bind' | 'view' | 'loan' | 'transfer' | 'cleanup';
+export type OwnershipEventKind = 'verb' | 'bind' | 'value' | 'view' | 'loan' | 'transfer' | 'cleanup';
+
+const SCALAR_NAMED_TYPES = new Set(['Int', 'Bool', 'Usize', 'f32', 'f64']);
+const SCALAR_INT_PATTERN = /^[ui](?:[1-9]|[1-9][0-9]|1[01][0-9]|12[0-8])$/;
+
+/**
+ * REQ-COPY-0017: The scalar types are `Int`, `Bool`, `Usize`, `u1..u128`,
+ * `i1..i128`, `f32`, and `f64`. Unknown or omitted types return `false`.
+ */
+export function isScalarType(typeName: string | undefined): boolean {
+  if (!typeName) {
+    return false;
+  }
+  const trimmed = typeName.trim();
+  return SCALAR_NAMED_TYPES.has(trimmed) || SCALAR_INT_PATTERN.test(trimmed);
+}
 
 export interface LspPosition {
   line: number;
@@ -199,16 +214,20 @@ export function buildOwnershipGraph(
   }
 
   for (const binding of bindings) {
+    const scalar = isScalarType(binding.typeName);
+    if (scalar) {
+      binding.state = 'Value';
+    }
     rows.push({
       id: `${binding.id}:bind`,
       bindingId: binding.id,
       bindingName: binding.name,
       bindingType: binding.typeName,
       role: binding.role,
-      kind: 'bind',
-      state: binding.state,
+      kind: scalar ? 'value' : 'bind',
+      state: scalar ? 'Value' : binding.state,
       summary: `${binding.name}${binding.typeName ? `: ${binding.typeName}` : ''}`,
-      detail: `Declared as ${binding.role}`,
+      detail: scalar ? `Scalar value (${binding.role})` : `Declared as ${binding.role}`,
       lane: binding.lane,
       parentLane: 0,
       line: binding.range.start.line + 1,
@@ -280,7 +299,7 @@ export function buildOwnershipGraph(
         const action = rawAction as Record<string, unknown>;
         if (action.kind === 'dropBinding' && typeof action.bindingIndex === 'number') {
           const owner = bindingById.get(`binding:${action.bindingIndex}`);
-          if (!owner) return;
+          if (!owner || isScalarType(owner.typeName)) return;
           rows.push({
             id: `${node.id}:drop:${actionIdx}`,
             bindingId: owner.id,
@@ -371,7 +390,7 @@ export function buildOwnershipGraph(
 export function layoutOwnershipLanes(rows: OwnershipEventRow[]): number {
   const lastIndexByBinding = new Map<string, number>();
   rows.forEach((row, index) => {
-    if (row.kind !== 'verb') {
+    if (row.kind !== 'verb' && row.kind !== 'value') {
       lastIndexByBinding.set(row.bindingId, index);
     }
   });
@@ -413,6 +432,17 @@ export function layoutOwnershipLanes(rows: OwnershipEventRow[]): number {
     }
 
     const railsAbove = snapshotRails();
+
+    if (row.kind === 'value') {
+      // REQ-COPY-0017: Scalars are values and carry no ownership lane or edges.
+      row.lane = 0;
+      row.parentLane = 0;
+      row.mergeToLane = undefined;
+      row.laneColor = ROLE_HEX[row.role] || '#4ADE80';
+      row.railsAbove = railsAbove;
+      row.railsBelow = railsAbove;
+      continue;
+    }
 
     if (row.kind === 'bind') {
       const lane = allocateLane(0);
@@ -474,6 +504,7 @@ function eventOrder(kind: OwnershipEventKind): number {
     case 'verb':
       return -1;
     case 'bind':
+    case 'value':
       return 0;
     case 'view':
       return 1;

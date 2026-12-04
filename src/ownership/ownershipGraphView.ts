@@ -325,6 +325,9 @@ export function renderOwnershipGraphHtml(cspSource: string): string {
       const totalH = groupRows.length * rowH;
       const byBinding = new Map();
       groupRows.forEach((row, idx) => {
+        if (row.kind === 'value') {
+          return;
+        }
         const list = byBinding.get(row.bindingId) || [];
         list.push({ row, idx });
         byBinding.set(row.bindingId, list);

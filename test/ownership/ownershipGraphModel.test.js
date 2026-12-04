@@ -128,7 +128,8 @@ test('source ownership analyzer extracts erg, abs, ins, dat, case dat, and scope
   assert.equal(snapshot.bindings.map(b => b.name).join(','), 'metrics,request_id,brain,record,adapted');
   assert.equal(snapshot.rows.some(r => r.role === 'abs' && r.summary.includes('metrics -> training_metrics_to_teaching(metrics:)')), true);
   assert.equal(snapshot.rows.some(r => r.role === 'dat' && r.summary === 'case dat adapted'), true);
-  assert.equal(snapshot.rows.some(r => r.role === 'drop' && r.summary.includes('request_id')), true);
+  assert.equal(snapshot.rows.some(r => r.role === 'drop' && r.summary.includes('request_id')), false);
+  assert.equal(snapshot.rows.some(r => r.role === 'drop' && r.summary.includes('metrics')), true);
 
   // Verify GitLens topology: verb trunks sit on lane 0, abs views fork out & merge back,
   // derived bindings branch from their parent's lane, and drops merge back to trunk 0.
@@ -146,7 +147,7 @@ test('source ownership analyzer extracts erg, abs, ins, dat, case dat, and scope
   assert.ok(adaptedBind && recordBind);
   assert.equal(adaptedBind.parentLane, recordBind.lane, 'derived binding should branch from record lane');
 
-  const dropRow = snapshot.rows.find(r => r.kind === 'cleanup' && r.bindingName === 'request_id');
+  const dropRow = snapshot.rows.find(r => r.kind === 'cleanup' && r.bindingName === 'metrics');
   assert.ok(dropRow);
   assert.equal(dropRow.mergeToLane, undefined, 'scope drop ends cleanly at its badge with no trailing line');
   assert.equal(

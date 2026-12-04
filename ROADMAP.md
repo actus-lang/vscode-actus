@@ -138,23 +138,7 @@
 
 ## Phase 9 — Final Verification, Documentation & Release Polish
 
-- [ ] Comprehensive unit & integration test suite covering all new modules.
-- [ ] Update `README.md` (feature showcase, screenshots/GIFs of Ownership Graph & auto-installer, configuration reference) and create `CHANGELOG.md`.
-- [ ] Verify clean `.vsix` packaging (`npm run package`) and fresh-install smoke test on a clean VS Code profile.
-- [ ] Bump version and cut release via GitHub Actions.
-
----
-
-## Completed Work Log
-
-| Date | Phase | Summary | Commit / Ref |
-| --- | --- | --- | --- |
-| 2026-12-03 | Phase 0 | Verified & fast-forward merged `feat/phase-17-workspace-integration` into `main` (15/15 tests passing); audited `actus` compiler; created `ROADMAP.md`. | `4a0dc54` + `ROADMAP.md` |
-| 2026-12-03 | Phase 1 | Hardened `.vscodeignore` (VSIX down to 9 exact files), added `.editorconfig`, strict `tsconfig.json` flags, `scripts/check-hygiene.cjs`, and `.github/workflows/ci.yml` + `release.yml`. | `f198783` |
-| 2026-12-03 | Phase 2 | Implemented automatic Actus toolchain installer (`src/toolchain/`), SHA-256 verification, atomic `current` activation, terminal PATH injection, settings/commands, and 11 new unit tests (26/26 passing). | `2ad88f8` |
-| 2026-12-03 | Phase 3 | Synchronized TextMate grammar & `language-configuration.json` with Actus lexer, added distinct website role colors & semantic token types, created `snippets/actus.json`, and added syntax regression tests (31/31 passing). | `6b665d8` |
-| 2026-12-03 | Phase 4 | Advertised `memoryGraph` in LSP contract, added `actus explain` Markdown Preview viewer + QuickFix CodeAction, added `actus fix` command, and added 3 new diagnostic tests (34/34 passing). | `0b63539` |
-| 2026-12-03 | Phase 5 | Built Actus Ownership Chain Graph bottom panel (`src/ownership/`) powered by `actus/memoryGraph` & `actus/semanticModel` with source fallback, collapsible verbs, compact circular-arc badge connectors, and live hover/cursor highlighting (38/38 passing). | `aba4ffb` |
-| 2026-12-03 | Phase 6 | Expanded CLI commands (`conformance`, `publish`, `version`), added VS Code `actus` Task Provider (`src/tasks/`), contributed `$actus` Problem Matcher, and added task/matcher unit tests (40/40 passing). | `feed9b4` |
-| 2026-12-03 | Phase 7 | Implemented Native VS Code Test Explorer (`src/testing/`) for Actus `meta test` verbs with gutter play buttons, ANSI-colored Test Results, stale compiler path fallback, and 4 new tests (44/44 passing). | `05ec6c2` |
-| 2026-12-03 | Phase 8 | Added interactive Status Bar & Quick Actions menu (`src/ui/statusBar.ts`), New Project Wizard + `actus mcp` config helper (`src/commands/projectWizard.ts`), `Actus.toml` JSON Schema (`schemas/`), and 4 new tests (48/48 passing). | `feat/phase-8-status-wizard-schema` |
+- [x] Comprehensive unit test suite covering all modules (48/48 tests passing across toolchain, syntax, LSP contract, diagnostics, ownership graph, tasks/problem matcher, test explorer, status bar, and project wizard).
+- [x] Update `README.md` (feature showcase, quick start, configuration reference, development guide) and create `CHANGELOG.md`.
+- [x] Verify clean `.vsix` packaging (`npm run package`) with zero leaked source/test/dev files and live VS Code install smoke test.
+- [x] Ready for `v0.2.0` push & GitHub Actions release when requested.

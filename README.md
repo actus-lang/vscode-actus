@@ -1,81 +1,52 @@
 # Actus Language Support for VS Code
 
-Official VS Code extension for the Actus programming language.
+Official VS Code extension for the [Actus](https://actus-lang.org) programming language — a systems language built on the ergative ownership model (`erg`, `abs`, `ins`, `dat`).
 
-The extension provides:
+## Features
 
-- `.act` file association and Actus language metadata;
-- TextMate syntax highlighting for declarations, roles, control flow,
-  ownership markers, types, arithmetic, relational, equality, logical,
-  bitwise, and shift operators, strings, numbers, and comments;
-- the Actus file icon in the Explorer;
-- LSP diagnostics, hover information, go-to-definition, and formatting;
-- configuration for selecting the `actus` compiler binary.
+- **Automatic Toolchain Installer & Manager:** Automatically downloads and verifies the official Actus release archive (`SHA256SUMS` + atomic `current` activation) on Linux x86-64, macOS arm64, and Windows x86-64, compatible with `https://actus-lang.org/install.sh` and `install.ps1`. Automatically injects the toolchain `bin` directory into VS Code integrated terminals.
+- **Ergative Syntax Highlighting & Snippets:** Full TextMate grammar and LSP Semantic Tokens with distinct role colors matching [actus-lang.org](https://actus-lang.org):
+  - `erg` (owner): `#4ADE80`
+  - `abs` (read-only view): `#60A5FA`
+  - `ins` (exclusive call-scope loan): `#FACC15`
+  - `dat` (ownership transfer): `#F472B6`
+  - Includes `#` line comments, `"""` docstrings, wrapping/saturating operators (`+%`, `+|`, etc.), numeric suffixes, and idiomatic Actus snippets (`verb`, `test`, `struct`, `enum`, `pack`, `case`, `caseres`, `caseopt`, `doc`).
+- **Actus Ownership Chain Graph (Bottom Panel):** Dedicated **Actus Ownership** panel alongside Terminal and Problems powered by `actus/memoryGraph` & `actus/semanticModel` (with instant source-analysis fallback for multi-file modules). Features collapsible `verb` sections, circular-arc badge connectors, live source-role hover highlighting, cursor focus sync, role filters, and click-to-navigate.
+- **Compiler-Backed LSP, `actus explain` & `actus fix`:** Diagnostics, hover, go-to-definition, completion, rename, formatting, `Actus: Apply Safe Fixes` (`actus fix`), and **Explain Actus `E####`** Quick Fix CodeAction opening `actus explain` in a side-by-side Markdown Preview.
+- **Native VS Code Test Explorer (`meta test`):** Automatically discovers `meta test` verbs across workspace `.act` files with gutter Play buttons, single-test (`--file ... --exact`) or suite execution, and ANSI-colored Test Results output.
+- **Tasks, Problem Matcher & CLI Workspace:** Built-in `type: "actus"` Task Provider (`Ctrl+Shift+B` / `Terminal → Run Task...`), `$actus` Problem Matcher populating the Problems panel, and the Activity Bar **Actus Commands** panel (`init`, `check`, `build`, `run`, `test`, `fix`, `fmt`, `fmt-check`, `watch`, `lock`, `conformance`, `publish`, `version`).
+- **Interactive Status Bar, Project Wizard, `Actus.toml` Schema & MCP Helper:**
+  - Status Bar item with the Actus logo showing compiler version, build profile, and target triple — click for **Actus Quick Actions**.
+  - `Actus: Create New Project...` guided wizard (`std` / `core` runtime).
+  - `Actus.toml` JSON Schema validation.
+  - `Actus: Copy MCP Server Config` for `actus mcp` integration in AI editors.
 
-## Requirements
+## Quick Start
 
-The Actus compiler must be available as `actus` on `PATH`, or configured
-explicitly through `actus.lsp.path`.
+1. Install **Actus Language Support** in VS Code.
+2. Open any `.act` file or Actus project — if `actus` is not installed yet, the extension automatically downloads and activates the latest verified release.
+3. Prefer installing from your shell? Run:
+   - **Linux / macOS:** `curl -fsSL https://actus-lang.org/install.sh | sh`
+   - **Windows (PowerShell):** `irm https://actus-lang.org/install.ps1 | iex`
 
-The extension first checks a workspace-local debug build when the default path
-is used, then falls back to the system `actus` command.
+## Configuration
+
+| Setting | Default | Description |
+| --- | --- | --- |
+| `actus.lsp.path` | `"actus"` | Path to the Actus compiler binary. Falls back automatically if a configured path is missing. |
+| `actus.target` | `"host"` | Target triple for LSP target filtering and inactive-code dimming. |
+| `actus.profile` | `"debug"` | Build profile (`"debug"` or `"release"`). |
+| `actus.features` | `[]` | Feature capabilities forwarded to `actus lsp`. |
+| `actus.toolchain.autoDownload` | `"auto"` | Auto-install behavior when `actus` is missing (`"auto"`, `"prompt"`, `"off"`). |
+| `actus.toolchain.version` | `"latest"` | Toolchain version to install (`"latest"` or an explicit semver like `"0.2.1"`). |
+| `actus.toolchain.addToTerminalPath` | `true` | Prepend the resolved Actus `bin` directory to VS Code integrated terminals. |
 
 ## Development
 
 ```sh
 npm install
-npm run build
+npm run verify   # hygiene check + TypeScript strict check + production build + all unit tests
+npm run package  # runs verify and builds the release .vsix archive
 ```
 
-Create a release VSIX with the complete validation and packaging pipeline:
-
-```sh
-npm run package
-```
-
-The package command runs the TypeScript check and production build before
-`vsce` creates the VSIX. The package filter includes only the bundled compiled
-extension, language assets, metadata, documentation, and icons; source files,
-development configuration, dependency trees, and repository automation files
-are excluded from the archive.
-
-Open this directory in VS Code and press `F5` to launch an Extension
-Development Host.
-
-## Configuration
-
-To use a specific compiler binary:
-
-```json
-{
-  "actus.lsp.path": "/path/to/actus"
-}
-```
-
-The language server is started as:
-
-```text
-actus lsp
-```
-
-Communication uses stdio JSON-RPC through the VS Code Language Client.
-
-## Icons
-
-`images/extension-icon.png` is the 128×128 Marketplace/extension icon.
-`images/actus.svg` is the shared `.act` file icon used for both light and dark
-VS Code themes.
-
-## Project layout
-
-```text
-vscode-actus/
-├── src/extension.ts
-├── syntaxes/actus.tmLanguage.json
-├── images/
-│   ├── actus.svg
-│   └── extension-icon.png
-├── language-configuration.json
-├── package.json
-└── tsconfig.json
-```
+Press `F5` in VS Code to launch an Extension Development Host.

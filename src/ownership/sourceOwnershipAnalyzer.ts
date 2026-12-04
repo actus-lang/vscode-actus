@@ -1,4 +1,5 @@
 import {
+  isScalarType,
   layoutOwnershipLanes,
   type BindingSummary,
   type OwnershipEventRow,
@@ -46,14 +47,16 @@ export function analyzeActusSourceOwnership(
       start: { line, character: col },
       end: { line, character: col + Math.max(1, length) },
     };
+    const trimmedType = typeName?.trim() || undefined;
+    const scalar = isScalarType(trimmedType);
     const summary: BindingSummary = {
       id,
       index,
       name,
       role,
-      typeName: typeName?.trim() || undefined,
-      state: 'Active',
-      lane: 1,
+      typeName: trimmedType,
+      state: scalar ? 'Value' : 'Active',
+      lane: scalar ? 0 : 1,
       range,
     };
     bindings.push(summary);
@@ -61,16 +64,16 @@ export function analyzeActusSourceOwnership(
     rows.push({
       id: `${id}:bind`,
       bindingId: id,
-      parentBindingId,
+      parentBindingId: scalar ? undefined : parentBindingId,
       bindingName: name,
       bindingType: summary.typeName,
       verbName: currentVerbName || undefined,
       role,
-      kind: 'bind',
-      state: 'Active',
+      kind: scalar ? 'value' : 'bind',
+      state: scalar ? 'Value' : 'Active',
       summary: `${name}${summary.typeName ? `: ${summary.typeName}` : ''}`,
       detail,
-      lane: 1,
+      lane: scalar ? 0 : 1,
       parentLane: 0,
       line: line + 1,
       character: col + 1,
@@ -115,6 +118,7 @@ export function analyzeActusSourceOwnership(
         const role = match[1] as OwnershipRole;
         const name = match[2];
         const typeName = match[3].trim();
+        const scalar = isScalarType(typeName);
         registerBinding(
           name,
           role,
@@ -122,7 +126,7 @@ export function analyzeActusSourceOwnership(
           line,
           match.index,
           match[0].length,
-          `Parameter of ${currentVerbName}`,
+          scalar ? `Scalar value parameter of ${currentVerbName}` : `Parameter of ${currentVerbName}`,
         );
       }
       if (code.includes('{')) {
@@ -135,7 +139,8 @@ export function analyzeActusSourceOwnership(
         const name = match[2];
         const typeName = match[3]?.trim();
         const rhs = match[4] ?? '';
-        const derivedParent = findFirstReferencedBinding(rhs, currentVerbScope);
+        const scalar = isScalarType(typeName);
+        const derivedParent = scalar ? undefined : findFirstReferencedBinding(rhs, currentVerbScope);
         registerBinding(
           name,
           'erg',
@@ -143,9 +148,11 @@ export function analyzeActusSourceOwnership(
           line,
           match.index,
           match[0].length - rhs.length,
-          derivedParent
-            ? `Derived from ${derivedParent.name} in ${currentVerbName}`
-            : (currentVerbName ? `Owned binding in ${currentVerbName}` : 'Owned binding'),
+          scalar
+            ? (currentVerbName ? `Scalar value in ${currentVerbName}` : 'Scalar value')
+            : derivedParent
+              ? `Derived from ${derivedParent.name} in ${currentVerbName}`
+              : (currentVerbName ? `Owned binding in ${currentVerbName}` : 'Owned binding'),
           derivedParent?.id,
         );
       }
@@ -167,6 +174,33 @@ export function analyzeActusSourceOwnership(
           end: { line, character: match.index + match[0].length },
         };
         const calleeLabel = currentCallee || 'call';
+        if (isScalarType(owner.typeName)) {
+          // REQ-COPY-0018, REQ-COPY-0019: Scalar arguments copy the machine word
+          // (or update in place for `ins`) and leave the caller's binding usable.
+          const detail = role === 'abs'
+            ? 'Read-only value (copied, caller keeps it)'
+            : role === 'ins'
+              ? 'Updated in place for the call'
+              : 'Value given to the callee (copied, caller keeps it)';
+          rows.push({
+            id: `${owner.id}:${role}:${line}:${match.index}`,
+            bindingId: owner.id,
+            bindingName: owner.name,
+            bindingType: owner.typeName,
+            verbName: currentVerbName || undefined,
+            role,
+            kind: 'value',
+            state: 'Value',
+            summary: `${role} ${owner.name} -> ${calleeLabel}(${param}:)`,
+            detail,
+            lane: 0,
+            parentLane: 0,
+            line: line + 1,
+            character: match.index + 1,
+            range,
+          });
+          continue;
+        }
         if (role === 'abs') {
           rows.push({
             id: `${owner.id}:abs:${line}:${match.index}`,
@@ -247,7 +281,10 @@ export function analyzeActusSourceOwnership(
       while ((match = caseDatRegex.exec(code)) !== null) {
         const owner = currentVerbScope.get(match[1]);
         if (!owner) continue;
-        owner.state = 'Moved';
+        const scalar = isScalarType(owner.typeName);
+        if (!scalar) {
+          owner.state = 'Moved';
+        }
         const range: LineRange = {
           start: { line, character: match.index },
           end: { line, character: match.index + match[0].length },
@@ -259,12 +296,14 @@ export function analyzeActusSourceOwnership(
           bindingType: owner.typeName,
           verbName: currentVerbName || undefined,
           role: 'dat',
-          kind: 'transfer',
-          state: 'Moved',
+          kind: scalar ? 'value' : 'transfer',
+          state: scalar ? 'Value' : 'Moved',
           summary: `case dat ${owner.name}`,
-          detail: 'Consumed by pattern match',
-          lane: owner.lane,
-          parentLane: owner.lane,
+          detail: scalar
+            ? 'Value read by pattern match (copied, caller keeps it)'
+            : 'Consumed by pattern match',
+          lane: scalar ? 0 : owner.lane,
+          parentLane: scalar ? 0 : owner.lane,
           line: line + 1,
           character: match.index + 1,
           range,
@@ -274,7 +313,7 @@ export function analyzeActusSourceOwnership(
       const dropRegex = /\bdrop\s*\(\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*\)/g;
       while ((match = dropRegex.exec(code)) !== null) {
         const owner = currentVerbScope.get(match[1]);
-        if (!owner) continue;
+        if (!owner || isScalarType(owner.typeName)) continue;
         owner.state = 'Dropped';
         const range: LineRange = {
           start: { line, character: match.index },
@@ -309,6 +348,9 @@ export function analyzeActusSourceOwnership(
           const closingCol = code.indexOf('}');
           const scopeBindings = [...currentVerbScope.values()].reverse();
           for (const binding of scopeBindings) {
+            if (isScalarType(binding.typeName)) {
+              continue;
+            }
             if ((binding.role === 'erg' || binding.role === 'dat') && binding.state === 'Active') {
               const range: LineRange = {
                 start: { line, character: Math.max(0, closingCol) },
