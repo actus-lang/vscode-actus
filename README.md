@@ -1,51 +1,92 @@
 # Actus Language Support for VS Code
 
-Official VS Code extension for the [Actus](https://actus-lang.org) programming language — a systems language built on the ergative ownership model (`erg`, `abs`, `ins`, `dat`).
+Official Visual Studio Code extension for the [Actus](https://actus-lang.org) programming language — a systems language built on the ergative ownership model (`erg`, `abs`, `ins`, `dat`).
 
-## Features
+Full documentation: **[actus-lang.org/vscode](https://actus-lang.org/vscode/)**
 
-- **Automatic Toolchain Installer & Manager:** Automatically downloads and verifies the official Actus release archive (`SHA256SUMS` + atomic `current` activation) on Linux x86-64, macOS arm64, and Windows x86-64, compatible with `https://actus-lang.org/install.sh` and `install.ps1`. Automatically injects the toolchain `bin` directory into VS Code integrated terminals.
-- **Ergative Syntax Highlighting & Snippets:** Full TextMate grammar and LSP Semantic Tokens with distinct role colors matching [actus-lang.org](https://actus-lang.org):
-  - `erg` (owner): `#4ADE80`
-  - `abs` (read-only view): `#60A5FA`
-  - `ins` (exclusive call-scope loan): `#FACC15`
-  - `dat` (ownership transfer): `#F472B6`
-  - Includes `#` line comments, `"""` docstrings, wrapping/saturating operators (`+%`, `+|`, etc.), numeric suffixes, and idiomatic Actus snippets (`verb`, `test`, `struct`, `enum`, `pack`, `case`, `caseres`, `caseopt`, `doc`).
-- **Actus Ownership Chain Graph (Bottom Panel):** Dedicated **Actus Ownership** panel alongside Terminal and Problems powered exclusively by the compiler-backed language server (`actus/memoryGraph` & `actus/semanticModel`). Features collapsible `verb` sections, circular-arc badge connectors, panel hover highlighting for binding connectors, cursor focus sync, role filters, and click-to-navigate.
-- **Compiler-Backed LSP, `actus explain` & `actus fix`:** Diagnostics, hover, go-to-definition, completion, rename, document formatting (works with VS Code's `editor.formatOnSave`), `Actus: Apply Safe Fixes` (`actus fix`), and **Explain Actus `E####`** Quick Fix CodeAction opening `actus explain` in a side-by-side Markdown Preview.
-- **Native VS Code Test Explorer (`meta test`):** Automatically discovers `meta test` verbs across workspace `.act` files with gutter Play buttons, single-test (`--file ... --exact`) or suite execution, and ANSI-colored Test Results output.
-- **Tasks, Problem Matcher & CLI Workspace:** Built-in `type: "actus"` Task Provider (`Ctrl+Shift+B` / `Terminal → Run Task...`), `$actus` Problem Matcher populating the Problems panel, and the Activity Bar **Actus Commands** panel (`init`, `check`, `build`, `run`, `test`, `fix`, `fmt`, `fmt-check`, `watch`, `lock`, `conformance`, `publish`, `version`).
-- **Interactive Status Bar, Project Wizard, `Actus.toml` Schema & MCP Helper:**
-  - Status Bar item with the Actus logo showing compiler version, build profile, and target triple — click for **Actus Quick Actions**.
-  - `Actus: Create New Project...` guided wizard (`std` / `core` runtime).
-  - `Actus.toml` schema validation via `tomlValidation` (requires the **Even Better TOML** extension).
-  - `Actus: Copy MCP Server Config` for `actus mcp` integration in AI editors.
+---
 
 ## Quick Start
 
-1. Install **Actus Language Support** in VS Code.
-2. Open any `.act` file or Actus project — if `actus` is not installed yet, the extension automatically downloads and activates the latest verified release.
-3. Prefer installing from your shell? Run:
+1. Install **Actus Language Support** from the VS Code Marketplace.
+2. Open any `.act` file or Actus project. If `actus` is not installed yet, the extension can automatically download and verify the latest official release for Linux (x86-64), macOS (arm64), or Windows (x86-64).
+3. Prefer installing from your terminal?
    - **Linux / macOS:** `curl -fsSL https://actus-lang.org/install.sh | sh`
    - **Windows (PowerShell):** `irm https://actus-lang.org/install.ps1 | iex`
 
-## Configuration
+Learn more: [Overview & Installation](https://actus-lang.org/vscode/overview-and-installation/)
+
+---
+
+## Features
+
+### Actus Ownership Panel
+Inspect every participant in your code directly from the compiler's own analysis (`actus/memoryGraph` and `actus/semanticModel`). The dedicated **Actus Ownership** bottom panel groups events by `verb`, shows each participant's role (`erg`, `abs`, `ins`, `dat`) and state transitions (`Active`, `Moved`, `Frozen`, `Suspended`, `Dropped`), renders scalars as values without cleanup, and lets you filter by role, sync with your cursor, hover to highlight connectors, and click any event to jump to its line.
+
+![Actus Ownership Panel](images/screenshots/ownership.gif)
+
+Learn more: [The Ownership Panel](https://actus-lang.org/vscode/ownership-panel/)
+
+---
+
+### Native Test Explorer (`meta test`)
+Automatically discovers `meta test` verbs across your workspace, grouped by each project's nearest `Actus.toml`. Run a single test from the editor gutter, run a whole file, or run an entire project suite with colorized output in the Test Results panel.
+
+![Actus Test Explorer](images/screenshots/tests.gif)
+
+Learn more: [Tests in VS Code](https://actus-lang.org/vscode/tests-in-vs-code/)
+
+---
+
+### Ergative Syntax Highlighting & Snippets
+Role-colored syntax highlighting and LSP semantic tokens matching [actus-lang.org](https://actus-lang.org):
+
+- `erg` (owner): `#4ADE80`
+- `abs` (read-only view): `#60A5FA`
+- `ins` (exclusive call-scope loan): `#FACC15`
+- `dat` (ownership transfer): `#F472B6`
+
+Includes `#` line comments, `"""` documentation blocks, wrapping/saturating operators (`+%`, `+|`, etc.), numeric suffixes, and ready-to-use snippets (`verb`, `test`, `struct`, `enum`, `pack`, `case`, `caseres`, `caseopt`, `doc`) validated against `actus check`.
+
+Learn more: [Snippets & Editor Features](https://actus-lang.org/vscode/commands-tasks-and-status-bar/#snippets)
+
+---
+
+### Compiler-Backed Language Server, `actus explain` & `actus fix`
+Powered directly by `actus lsp` for diagnostics, hover documentation, go-to-definition, completion, rename, and document formatting (works with VS Code's `editor.formatOnSave`). Use **Actus: Apply Safe Fixes** (`actus fix`) to apply compiler-verified fixes, or click the **Explain Actus `E####`** Quick Fix to open `actus explain` in a side-by-side preview.
+
+Learn more: [Overview & Installation](https://actus-lang.org/vscode/overview-and-installation/)
+
+---
+
+### Commands, Tasks, Status Bar & Project Tools
+- **Actus Commands Sidebar & Tasks:** Run `init`, `check`, `build`, `run`, `test`, `fix`, `fmt`, `fmt-check`, `watch`, `lock`, `conformance`, `publish`, and `version` from the sidebar, Command Palette, or `type: "actus"` VS Code tasks (`Ctrl+Shift+B`) with the `$actus` problem matcher.
+- **Status Bar & Quick Actions:** Shows the active compiler version, build profile, and target triple with the Actus logo; click it to restart the server, open the Ownership Panel, switch profile, check toolchain updates, or copy the MCP server config.
+- **Project Wizard & Helpers:** Create a new project with **Actus: Create New Project...** (`std` or `core` runtime), copy an `actus mcp` configuration snippet with **Actus: Copy MCP Server Config**, and validate `Actus.toml` via `tomlValidation` (requires the **Even Better TOML** extension).
+
+Learn more: [Commands, Tasks & Status Bar](https://actus-lang.org/vscode/commands-tasks-and-status-bar/)
+
+---
+
+## Settings
 
 | Setting | Default | Description |
 | --- | --- | --- |
 | `actus.lsp.path` | `"actus"` | Path to the Actus compiler binary. Falls back automatically if a configured path is missing. |
 | `actus.target` | `"host"` | Target triple forwarded to `actus lsp` for target filtering and inactive-code dimming. |
 | `actus.profile` | `"debug"` | Build profile (`"debug"` or `"release"`) passed via `--profile` to `build`, `run`, and `test` commands, tasks, and the Test Explorer. |
-| `actus.toolchain.autoDownload` | `"auto"` | Auto-install behavior when `actus` is missing (`"auto"`, `"prompt"`, `"off"`). |
-| `actus.toolchain.version` | `"latest"` | Toolchain version to install (`"latest"` or an explicit semver like `"0.2.1"`). |
+| `actus.toolchain.autoDownload` | `"auto"` | Automatic toolchain download behavior when `actus` is missing (`"auto"`, `"prompt"`, `"off"`). |
+| `actus.toolchain.version` | `"latest"` | Toolchain version to install (`"latest"` or an explicit release version such as `"0.3.0"`). |
 | `actus.toolchain.addToTerminalPath` | `true` | Prepend the resolved Actus `bin` directory to VS Code integrated terminals. |
 
-## Development
+Full reference: [Settings Reference](https://actus-lang.org/vscode/settings-reference/)
+
+---
+
+## Building from Source
 
 ```sh
 npm install
-npm run verify   # hygiene check + TypeScript strict check + production build + all unit tests
-npm run package  # runs verify and builds the release .vsix archive
+npm run verify   # hygiene check, typecheck, build, and tests
+npm run package  # build the .vsix archive
 ```
-
-Press `F5` in VS Code to launch an Extension Development Host.

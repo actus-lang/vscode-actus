@@ -16,3 +16,4 @@ tailwind.config.js
 .gitignore
 .editorconfig
 ROADMAP.md
+images/screenshots/**
