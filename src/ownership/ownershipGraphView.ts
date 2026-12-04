@@ -325,7 +325,7 @@ export function renderOwnershipGraphHtml(cspSource: string): string {
       const totalH = groupRows.length * rowH;
       const byBinding = new Map();
       groupRows.forEach((row, idx) => {
-        if (row.kind === 'value') {
+        if (row.kind === 'value' || row.isScalar) {
           return;
         }
         const list = byBinding.get(row.bindingId) || [];

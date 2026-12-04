@@ -2,7 +2,7 @@
   "memoryGraph": {
     "complete": true,
     "document": {
-      "uri": "file:///tmp/probe_struct_lifo.act",
+      "uri": "file:///tmp/scalar_and_buffer.act",
       "version": 1
     },
     "edges": [
@@ -10,11 +10,11 @@
         "from": "cleanup:0",
         "kind": "cleanup",
         "range": {
-          "endByte": 220,
+          "endByte": 268,
           "range": {
             "end": {
               "character": 1,
-              "line": 10
+              "line": 12
             },
             "start": {
               "character": 19,
@@ -30,10 +30,10 @@
       {
         "id": "binding:0",
         "kind": "binding",
-        "name": "request_id",
+        "name": "count",
         "range": {
           "end": {
-            "character": 29,
+            "character": 21,
             "line": 6
           },
           "start": {
@@ -42,15 +42,16 @@
           }
         },
         "role": "erg",
+        "scalar": true,
         "state": "Active"
       },
       {
         "id": "binding:1",
         "kind": "binding",
-        "name": "first",
+        "name": "request_id",
         "range": {
           "end": {
-            "character": 32,
+            "character": 29,
             "line": 7
           },
           "start": {
@@ -59,15 +60,16 @@
           }
         },
         "role": "erg",
+        "scalar": true,
         "state": "Active"
       },
       {
         "id": "binding:2",
         "kind": "binding",
-        "name": "packet",
+        "name": "ready",
         "range": {
           "end": {
-            "character": 69,
+            "character": 25,
             "line": 8
           },
           "start": {
@@ -76,10 +78,55 @@
           }
         },
         "role": "erg",
+        "scalar": true,
+        "state": "Active"
+      },
+      {
+        "id": "binding:3",
+        "kind": "binding",
+        "name": "first",
+        "range": {
+          "end": {
+            "character": 32,
+            "line": 9
+          },
+          "start": {
+            "character": 2,
+            "line": 9
+          }
+        },
+        "role": "erg",
+        "scalar": false,
+        "state": "Active"
+      },
+      {
+        "id": "binding:4",
+        "kind": "binding",
+        "name": "packet",
+        "range": {
+          "end": {
+            "character": 69,
+            "line": 10
+          },
+          "start": {
+            "character": 2,
+            "line": 10
+          }
+        },
+        "role": "erg",
+        "scalar": false,
         "state": "Active"
       },
       {
         "actions": [
+          {
+            "bindingIndex": 4,
+            "kind": "dropBinding"
+          },
+          {
+            "bindingIndex": 3,
+            "kind": "dropBinding"
+          },
           {
             "bindingIndex": 2,
             "kind": "dropBinding"
@@ -96,11 +143,11 @@
         "id": "cleanup:0",
         "kind": "cleanup",
         "range": {
-          "endByte": 220,
+          "endByte": 268,
           "range": {
             "end": {
               "character": 1,
-              "line": 10
+              "line": 12
             },
             "start": {
               "character": 19,
@@ -137,11 +184,11 @@
         "kind": "declaration",
         "name": "main",
         "range": {
-          "endByte": 220,
+          "endByte": 268,
           "range": {
             "end": {
               "character": 1,
-              "line": 10
+              "line": 12
             },
             "start": {
               "character": 0,
@@ -161,7 +208,7 @@
         "node": "binding:0",
         "range": {
           "end": {
-            "character": 29,
+            "character": 21,
             "line": 6
           },
           "start": {
@@ -177,7 +224,7 @@
         "node": "binding:1",
         "range": {
           "end": {
-            "character": 32,
+            "character": 29,
             "line": 7
           },
           "start": {
@@ -193,12 +240,44 @@
         "node": "binding:2",
         "range": {
           "end": {
-            "character": 69,
+            "character": 25,
             "line": 8
           },
           "start": {
             "character": 2,
             "line": 8
+          }
+        },
+        "source": "semantic-analysis",
+        "to": "Active"
+      },
+      {
+        "from": null,
+        "node": "binding:3",
+        "range": {
+          "end": {
+            "character": 32,
+            "line": 9
+          },
+          "start": {
+            "character": 2,
+            "line": 9
+          }
+        },
+        "source": "semantic-analysis",
+        "to": "Active"
+      },
+      {
+        "from": null,
+        "node": "binding:4",
+        "range": {
+          "end": {
+            "character": 69,
+            "line": 10
+          },
+          "start": {
+            "character": 2,
+            "line": 10
           }
         },
         "source": "semantic-analysis",
@@ -211,12 +290,13 @@
     "bindings": [
       {
         "access": "Mutable",
+        "history": [],
         "index": 0,
-        "name": "request_id",
+        "name": "count",
         "ownership": "Active",
         "range": {
           "end": {
-            "character": 29,
+            "character": 21,
             "line": 6
           },
           "start": {
@@ -225,11 +305,53 @@
           }
         },
         "role": "erg",
+        "scalar": true,
+        "type": "Int"
+      },
+      {
+        "access": "Mutable",
+        "history": [],
+        "index": 1,
+        "name": "request_id",
+        "ownership": "Active",
+        "range": {
+          "end": {
+            "character": 29,
+            "line": 7
+          },
+          "start": {
+            "character": 2,
+            "line": 7
+          }
+        },
+        "role": "erg",
+        "scalar": true,
         "type": "u64"
       },
       {
         "access": "Mutable",
-        "index": 1,
+        "history": [],
+        "index": 2,
+        "name": "ready",
+        "ownership": "Active",
+        "range": {
+          "end": {
+            "character": 25,
+            "line": 8
+          },
+          "start": {
+            "character": 2,
+            "line": 8
+          }
+        },
+        "role": "erg",
+        "scalar": true,
+        "type": "Bool"
+      },
+      {
+        "access": "Mutable",
+        "history": [],
+        "index": 3,
         "indexed": {
           "bounds": "0 <= index < length",
           "elementType": "u8",
@@ -240,32 +362,35 @@
         "range": {
           "end": {
             "character": 32,
-            "line": 7
+            "line": 9
           },
           "start": {
             "character": 2,
-            "line": 7
+            "line": 9
           }
         },
         "role": "erg",
+        "scalar": false,
         "type": "Buffer"
       },
       {
         "access": "Mutable",
-        "index": 2,
+        "history": [],
+        "index": 4,
         "name": "packet",
         "ownership": "Active",
         "range": {
           "end": {
             "character": 69,
-            "line": 8
+            "line": 10
           },
           "start": {
             "character": 2,
-            "line": 8
+            "line": 10
           }
         },
         "role": "erg",
+        "scalar": false,
         "type": "Packet"
       }
     ],
@@ -273,6 +398,14 @@
     "cleanup": [
       {
         "actions": [
+          {
+            "bindingIndex": 4,
+            "kind": "dropBinding"
+          },
+          {
+            "bindingIndex": 3,
+            "kind": "dropBinding"
+          },
           {
             "bindingIndex": 2,
             "kind": "dropBinding"
@@ -288,11 +421,11 @@
         ],
         "depth": 0,
         "range": {
-          "endByte": 220,
+          "endByte": 268,
           "range": {
             "end": {
               "character": 1,
-              "line": 10
+              "line": 12
             },
             "start": {
               "character": 19,
@@ -331,11 +464,11 @@
         "limitless": null,
         "name": "main",
         "range": {
-          "endByte": 220,
+          "endByte": 268,
           "range": {
             "end": {
               "character": 1,
-              "line": 10
+              "line": 12
             },
             "start": {
               "character": 0,
@@ -347,45 +480,85 @@
       }
     ],
     "document": {
-      "uri": "file:///tmp/probe_struct_lifo.act",
+      "uri": "file:///tmp/scalar_and_buffer.act",
       "version": 1
     },
     "literals": [
       {
         "kind": "integer",
         "range": {
-          "endByte": 102,
+          "endByte": 94,
           "range": {
             "end": {
-              "character": 28,
+              "character": 20,
               "line": 6
             },
             "start": {
-              "character": 24,
+              "character": 19,
               "line": 6
             }
           },
-          "startByte": 98
+          "startByte": 93
+        },
+        "suffix": null,
+        "type": null,
+        "value": "1"
+      },
+      {
+        "kind": "integer",
+        "range": {
+          "endByte": 124,
+          "range": {
+            "end": {
+              "character": 28,
+              "line": 7
+            },
+            "start": {
+              "character": 24,
+              "line": 7
+            }
+          },
+          "startByte": 120
         },
         "suffix": "u64",
         "type": "u64",
         "value": "7"
       },
       {
+        "kind": "boolean",
+        "range": {
+          "endByte": 150,
+          "range": {
+            "end": {
+              "character": 24,
+              "line": 8
+            },
+            "start": {
+              "character": 20,
+              "line": 8
+            }
+          },
+          "startByte": 146
+        },
+        "suffix": null,
+        "type": "Bool",
+        "value": "true"
+      },
+      {
         "kind": "integer",
         "range": {
-          "endByte": 134,
+          "endByte": 182,
           "range": {
             "end": {
               "character": 30,
-              "line": 7
+              "line": 9
             },
             "start": {
               "character": 29,
-              "line": 7
+              "line": 9
             }
           },
-          "startByte": 133
+          "startByte": 181
         },
         "suffix": null,
         "type": null,
@@ -394,18 +567,18 @@
       {
         "kind": "integer",
         "range": {
-          "endByte": 202,
+          "endByte": 250,
           "range": {
             "end": {
               "character": 65,
-              "line": 8
+              "line": 10
             },
             "start": {
               "character": 64,
-              "line": 8
+              "line": 10
             }
           },
-          "startByte": 201
+          "startByte": 249
         },
         "suffix": null,
         "type": null,
@@ -414,18 +587,18 @@
       {
         "kind": "integer",
         "range": {
-          "endByte": 217,
+          "endByte": 265,
           "range": {
             "end": {
               "character": 10,
-              "line": 9
+              "line": 11
             },
             "start": {
               "character": 9,
-              "line": 9
+              "line": 11
             }
           },
-          "startByte": 216
+          "startByte": 264
         },
         "suffix": null,
         "type": null,

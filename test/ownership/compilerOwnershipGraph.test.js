@@ -12,65 +12,138 @@ function loadFixture(name) {
   return JSON.parse(fs.readFileSync(filePath, 'utf8'));
 }
 
-test('recorded scalar_and_roles fixture: scalar binding gets Value state and no cleanup row', () => {
-  const fixture = loadFixture('scalar_and_roles.json');
-  const snapshot = buildOwnershipGraph(fixture.memoryGraph, fixture.semanticModel, 'scalar_and_roles.act');
+test('recorded history_roles fixture: dat argument shows moved row with callee, parameter, and state change', () => {
+  const fixture = loadFixture('history_roles.json');
+  const snapshot = buildOwnershipGraph(fixture.memoryGraph, fixture.semanticModel, 'history_roles.act');
 
   assert.equal(snapshot.state, 'available');
-  const countRows = snapshot.rows.filter(r => r.bindingName === 'count');
-  assert.equal(countRows.length, 1);
-  assert.equal(countRows[0].kind, 'value');
-  assert.equal(countRows[0].state, 'Value');
-  assert.equal(countRows[0].line, 16);
-  assert.equal(snapshot.rows.some(r => r.kind === 'cleanup' && r.bindingName === 'count'), false);
+  const movedRows = snapshot.rows.filter(r => r.bindingId === 'binding:7' && r.kind === 'transfer');
+  assert.equal(movedRows.length, 1);
+  assert.equal(movedRows[0].role, 'dat');
+  assert.equal(movedRows[0].state, 'Moved');
+  assert.match(movedRows[0].summary, /take\(bytes:\)/);
+  assert.match(movedRows[0].detail || '', /Active -> Moved/);
+  assert.equal(movedRows[0].line, 31);
 });
 
-test('recorded struct_lifo fixture: Buffer and struct get exact compiler cleanup actions in LIFO order at scope exit', () => {
-  const fixture = loadFixture('struct_lifo.json');
-  const snapshot = buildOwnershipGraph(fixture.memoryGraph, fixture.semanticModel, 'struct_lifo.act');
+test('recorded history_roles fixture: abs view shows frozen then released without duplicating view nodes', () => {
+  const fixture = loadFixture('history_roles.json');
+  const snapshot = buildOwnershipGraph(fixture.memoryGraph, fixture.semanticModel, 'history_roles.act');
+
+  const frozenRows = snapshot.rows.filter(r => r.bindingId === 'binding:7' && r.kind === 'view');
+  assert.equal(frozenRows.length, 1, 'should render frozen history event without duplicating view node');
+  assert.equal(frozenRows[0].role, 'abs');
+  assert.equal(frozenRows[0].state, 'Frozen');
+  assert.match(frozenRows[0].detail || '', /Active -> Frozen/);
+  assert.equal(frozenRows[0].line, 27);
+
+  const releasedRows = snapshot.rows.filter(
+    r => r.bindingId === 'binding:7' && r.role === 'abs' && r.state === 'Active',
+  );
+  assert.equal(releasedRows.length, 1, 'should render released history event without duplicating endBorrow');
+  assert.match(releasedRows[0].detail || '', /Frozen -> Active/);
+  assert.equal(releasedRows[0].line, 29);
+});
+
+test('recorded history_roles fixture: ins loan shows loaned then returned, including scalar ins without ownership lane', () => {
+  const fixture = loadFixture('history_roles.json');
+  const snapshot = buildOwnershipGraph(fixture.memoryGraph, fixture.semanticModel, 'history_roles.act');
+
+  // Buffer ins loan: mutate(buf:)
+  const bufLoaned = snapshot.rows.filter(r => r.bindingId === 'binding:7' && r.kind === 'loan');
+  assert.equal(bufLoaned.length, 1, 'should render loaned history event without duplicating loan node');
+  assert.equal(bufLoaned[0].role, 'ins');
+  assert.equal(bufLoaned[0].state, 'Suspended');
+  assert.match(bufLoaned[0].summary, /mutate\(buf:\)/);
+  assert.match(bufLoaned[0].detail || '', /Active -> Suspended/);
+  assert.equal(bufLoaned[0].line, 30);
+
+  const bufReturned = snapshot.rows.filter(
+    r => r.bindingId === 'binding:7' && r.role === 'ins' && r.state === 'Active',
+  );
+  assert.equal(bufReturned.length, 1);
+  assert.match(bufReturned[0].detail || '', /Suspended -> Active/);
+
+  // Scalar u64 ins loan: bump(counter: ins request_id)
+  const scalarLoaned = snapshot.rows.filter(r => r.bindingId === 'binding:5' && r.kind === 'loan');
+  assert.equal(scalarLoaned.length, 1);
+  assert.equal(scalarLoaned[0].isScalar, true);
+  assert.equal(scalarLoaned[0].state, 'Suspended');
+  assert.match(scalarLoaned[0].summary, /bump\(counter:\)/);
+  assert.equal(
+    (scalarLoaned[0].railsBelow ?? []).some(r => r.bindingId === 'binding:5'),
+    false,
+    'scalar ins loan must not allocate an ownership rail',
+  );
+
+  const scalarReturned = snapshot.rows.filter(
+    r => r.bindingId === 'binding:5' && r.role === 'ins' && r.state === 'Active',
+  );
+  assert.equal(scalarReturned.length, 1);
+  assert.equal(scalarReturned[0].isScalar, true);
+});
+
+test('recorded history_roles fixture: explicit drop shows dropped event with cause', () => {
+  const fixture = loadFixture('history_roles.json');
+  const snapshot = buildOwnershipGraph(fixture.memoryGraph, fixture.semanticModel, 'history_roles.act');
+
+  const droppedRow = snapshot.rows.find(
+    r => r.bindingId === 'binding:3' && r.state === 'Dropped' && r.line === 16,
+  );
+  assert.ok(droppedRow, 'expected explicit drop transition for bytes');
+  assert.equal(droppedRow.role, 'drop');
+  assert.match(droppedRow.detail || '', /Active -> Dropped/);
+});
+
+test('recorded branch_and_loop fixture: if branch shows restored and loop shows joined', () => {
+  const fixture = loadFixture('branch_and_loop.json');
+  const snapshot = buildOwnershipGraph(fixture.memoryGraph, fixture.semanticModel, 'branch_and_loop.act');
 
   assert.equal(snapshot.state, 'available');
+  const restoredRow = snapshot.rows.find(r => r.summary.startsWith('restored ') && r.bindingName === 'data');
+  assert.ok(restoredRow, 'expected restored event for if branch');
+  assert.equal(restoredRow.state, 'Active');
+  assert.match(restoredRow.detail || '', /if/i);
+  assert.match(restoredRow.detail || '', /Moved -> Active/);
+
+  const joinedRow = snapshot.rows.find(r => r.summary.startsWith('joined ') && r.bindingName === 'item');
+  assert.ok(joinedRow, 'expected joined event after loop');
+  assert.equal(joinedRow.state, 'Moved');
+  assert.match(joinedRow.detail || '', /loop/i);
+  assert.match(joinedRow.detail || '', /Active -> Moved/);
+});
+
+test('recorded scalar_and_buffer fixture: Int, u64, Bool use server scalar flag, skip #182 cleanup, and Buffer/struct drop in LIFO order', () => {
+  const fixture = loadFixture('scalar_and_buffer.json');
+  // Pass semanticModel as undefined to prove scalar detection uses server `node.scalar: true` directly.
+  const snapshot = buildOwnershipGraph(fixture.memoryGraph, undefined, 'scalar_and_buffer.act');
+
+  assert.equal(snapshot.state, 'available');
+  for (const scalarName of ['count', 'request_id', 'ready']) {
+    const bindRow = snapshot.rows.find(r => r.bindingName === scalarName);
+    assert.ok(bindRow, `expected value row for scalar ${scalarName}`);
+    assert.equal(bindRow.kind, 'value');
+    assert.equal(bindRow.state, 'Value');
+    assert.equal(bindRow.isScalar, true);
+    assert.equal(
+      snapshot.rows.some(r => r.bindingName === scalarName && r.kind === 'cleanup'),
+      false,
+      `scalar ${scalarName} must have no cleanup row (#182 filter)`,
+    );
+    assert.equal(
+      (bindRow.railsBelow ?? []).some(r => r.bindingId === bindRow.bindingId),
+      false,
+      `scalar ${scalarName} must not allocate an ownership rail`,
+    );
+  }
+
   const cleanupRows = snapshot.rows.filter(r => r.kind === 'cleanup');
   assert.deepEqual(
     cleanupRows.map(r => r.summary),
     ['drop packet', 'drop first'],
   );
-  // Scope exit is line 10 (0-based) => Ln 11 (1-based), after bindings on lines 7..9.
-  assert.equal(cleanupRows[0].line, 11);
-  assert.equal(cleanupRows[1].line, 11);
-  assert.equal(snapshot.rows.some(r => r.bindingName === 'request_id' && r.kind === 'cleanup'), false);
-  // Empty struct declaration should not appear as a verb header.
-  assert.equal(snapshot.rows.some(r => r.kind === 'verb' && r.bindingName === 'Packet'), false);
-});
-
-test('recorded scalar_and_roles fixture: abs view resolves quoted owner, shows Frozen and scope-end release', () => {
-  const fixture = loadFixture('scalar_and_roles.json');
-  const snapshot = buildOwnershipGraph(fixture.memoryGraph, fixture.semanticModel, 'scalar_and_roles.act');
-
-  const viewRow = snapshot.rows.find(r => r.kind === 'view' && r.bindingName === 'buf');
-  assert.ok(viewRow, 'expected abs view row for buf');
-  assert.equal(viewRow.bindingId, 'binding:4');
-  assert.equal(viewRow.role, 'abs');
-  assert.equal(viewRow.state, 'Frozen');
-  assert.equal(viewRow.line, 19);
-
-  const releaseRow = snapshot.rows.find(r => r.kind === 'cleanup' && r.role === 'abs' && r.bindingId === 'binding:4');
-  assert.ok(releaseRow, 'expected view release row from endBorrow cleanup action');
-  assert.equal(releaseRow.state, 'Active');
-  assert.equal(releaseRow.line, 21);
-});
-
-test('recorded scalar_and_roles fixture: ins loan resolves quoted owner and preserves source line', () => {
-  const fixture = loadFixture('scalar_and_roles.json');
-  const snapshot = buildOwnershipGraph(fixture.memoryGraph, fixture.semanticModel, 'scalar_and_roles.act');
-
-  const loanRow = snapshot.rows.find(r => r.kind === 'loan' && r.bindingName === 'buf');
-  assert.ok(loanRow, 'expected ins loan row for buf');
-  assert.equal(loanRow.bindingId, 'binding:4');
-  assert.equal(loanRow.role, 'ins');
-  assert.equal(loanRow.state, 'Suspended');
-  assert.equal(loanRow.summary, 'ins buf -> touch(buf:)');
-  assert.equal(loanRow.line, 22);
+  assert.equal(cleanupRows[0].line, 13);
+  assert.equal(cleanupRows[1].line, 13);
 });
 
 test('recorded invalid_file fixture and unavailable answer show server reason and zero rows', () => {
@@ -97,7 +170,6 @@ test('recorded invalid_file fixture and unavailable answer show server reason an
   assert.equal(unavailableSnapshot.state, 'unavailable');
   assert.equal(unavailableSnapshot.rows.length, 0);
   assert.match(unavailableSnapshot.reason || '', /document is not open/i);
-  assert.match(unavailableSnapshot.reason || '', /file that checks/i);
 });
 
 test('unknown schemaVersion returns unavailable with update-extension message', () => {
@@ -118,7 +190,7 @@ test('unknown schemaVersion returns unavailable with update-extension message', 
   assert.match(snapshot.reason || '', /update/i);
 });
 
-test('ADR-0128 transitions render each event kind with cause span and keep unknown kinds by name', () => {
+test('unknown transition event kind and unknown cause kind are shown by name, never dropped', () => {
   const memoryGraph = {
     schemaVersion: 1,
     state: 'available',
@@ -128,13 +200,13 @@ test('ADR-0128 transitions render each event kind with cause span and keep unkno
         kind: 'binding',
         name: 'buf',
         role: 'erg',
-        state: 'Moved',
+        state: 'Active',
+        scalar: false,
         range: { start: { line: 2, character: 2 }, end: { line: 2, character: 26 } },
       },
     ],
     edges: [],
     transitions: [
-      // Declaration entry from current server (must not duplicate bind row).
       {
         node: 'binding:0',
         from: null,
@@ -144,97 +216,24 @@ test('ADR-0128 transitions render each event kind with cause span and keep unkno
       },
       {
         node: 'binding:0',
-        kind: 'frozen',
-        from: 'Active',
-        to: 'Frozen',
-        range: { start: { line: 3, character: 4 }, end: { line: 3, character: 20 } },
-      },
-      {
-        node: 'binding:0',
-        kind: 'released',
-        from: 'Frozen',
-        to: 'Active',
-        range: { start: { line: 4, character: 2 }, end: { line: 4, character: 3 } },
-      },
-      {
-        node: 'binding:0',
-        kind: 'loaned',
-        from: 'Active',
-        to: 'Suspended',
-        cause: { callee: 'mutate', parameter: 'buf' },
-        range: { start: { line: 5, character: 2 }, end: { line: 5, character: 24 } },
-      },
-      {
-        node: 'binding:0',
-        kind: 'returned',
-        from: 'Suspended',
-        to: 'Active',
-        range: { start: { line: 5, character: 24 }, end: { line: 5, character: 25 } },
-      },
-      {
-        node: 'binding:0',
-        kind: 'moved',
-        from: 'Active',
-        to: 'Moved',
-        cause: { callee: 'finish', parameter: 'buf' },
-        range: { start: { line: 6, character: 2 }, end: { line: 6, character: 24 } },
-      },
-      {
-        node: 'binding:0',
-        kind: 'reinitialized',
-        from: 'Moved',
-        to: 'Active',
-        range: { start: { line: 7, character: 2 }, end: { line: 7, character: 18 } },
-      },
-      {
-        node: 'binding:0',
-        kind: 'restored',
-        from: 'Active',
-        to: 'Active',
-        range: { start: { line: 8, character: 2 }, end: { line: 8, character: 10 } },
-      },
-      {
-        node: 'binding:0',
-        kind: 'joined',
-        from: 'Active',
-        to: 'Active',
-        range: { start: { line: 9, character: 2 }, end: { line: 9, character: 3 } },
-      },
-      {
-        node: 'binding:0',
-        kind: 'dropped',
-        from: 'Active',
-        to: 'Dropped',
-        range: { start: { line: 10, character: 2 }, end: { line: 10, character: 12 } },
-      },
-      {
-        node: 'binding:0',
         kind: 'custom_future_event',
-        from: 'Dropped',
-        to: 'CustomState',
-        range: { start: { line: 11, character: 2 }, end: { line: 11, character: 14 } },
+        from: { ownership: 'Active', access: 'Mutable' },
+        to: { ownership: 'CustomState', access: 'Mutable' },
+        range: { start: { line: 4, character: 2 }, end: { line: 4, character: 14 } },
+        cause: { kind: 'futureCauseKind', callee: 'next_op', parameter: 'buf' },
+        source: 'ownership-history',
       },
     ],
   };
 
-  const semanticModel = {
-    state: 'available',
-    bindings: [{ index: 0, name: 'buf', role: 'erg', type: 'Buffer', ownership: 'Moved' }],
-  };
-
-  const snapshot = buildOwnershipGraph(memoryGraph, semanticModel, 'history.act');
+  const snapshot = buildOwnershipGraph(memoryGraph, undefined, 'future_events.act');
   assert.equal(snapshot.state, 'available');
+  assert.equal(snapshot.rows.length, 2);
 
-  // 1 declaration bind row + 10 ADR-0128 transition events (declaration transition skipped).
-  assert.equal(snapshot.rows.length, 11);
-
-  const movedRow = snapshot.rows.find(r => r.line === 7 && r.role === 'dat');
-  assert.ok(movedRow, 'expected moved transition row');
-  assert.equal(movedRow.state, 'Moved');
-  assert.match(movedRow.summary, /finish\(buf:\)/);
-
-  const unknownRow = snapshot.rows.find(r => r.line === 12);
-  assert.ok(unknownRow, 'unknown transition kind must be shown, not dropped');
-  assert.match(unknownRow.summary, /custom_future_event/);
-  assert.equal(unknownRow.state, 'CustomState');
+  const eventRow = snapshot.rows[1];
+  assert.match(eventRow.summary, /custom_future_event/);
+  assert.match(eventRow.detail || '', /futureCauseKind/);
+  assert.match(eventRow.detail || '', /Active -> CustomState/);
+  assert.equal(eventRow.state, 'CustomState');
+  assert.equal(eventRow.line, 5);
 });

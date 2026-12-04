@@ -70,6 +70,7 @@ export interface BindingSummary {
   name: string;
   role: OwnershipRole;
   typeName?: string;
+  scalar: boolean;
   state: string;
   lane: number;
   range: LspRange;
@@ -87,6 +88,7 @@ export interface OwnershipEventRow {
   parentBindingId?: string;
   bindingName: string;
   bindingType?: string;
+  isScalar?: boolean;
   verbName?: string;
   role: OwnershipRole;
   kind: OwnershipEventKind;
@@ -220,13 +222,16 @@ export function buildOwnershipGraph(
     }
     const index = Number(node.id.replace('binding:', ''));
     const lane = bindings.length + 1;
+    const typeName = semanticTypes.get(node.id);
+    const scalar = typeof node.scalar === 'boolean' ? node.scalar : isScalarType(typeName);
     const summary: BindingSummary = {
       id: node.id,
       index: Number.isFinite(index) ? index : lane,
       name: typeof node.name === 'string' ? node.name : node.id,
       role: normalizeRole(node.role),
-      typeName: semanticTypes.get(node.id),
-      state: formatCompilerState(node.state, 'Active'),
+      typeName,
+      scalar,
+      state: scalar ? 'Value' : formatCompilerState(node.state, 'Active'),
       lane,
       range: readRange(node.range),
     };
@@ -235,20 +240,17 @@ export function buildOwnershipGraph(
   }
 
   for (const binding of bindings) {
-    const scalar = isScalarType(binding.typeName);
-    if (scalar) {
-      binding.state = 'Value';
-    }
     rows.push({
       id: `${binding.id}:bind`,
       bindingId: binding.id,
       bindingName: binding.name,
       bindingType: binding.typeName,
+      isScalar: binding.scalar,
       role: binding.role,
-      kind: scalar ? 'value' : 'bind',
-      state: scalar ? 'Value' : binding.state,
+      kind: binding.scalar ? 'value' : 'bind',
+      state: binding.scalar ? 'Value' : binding.state,
       summary: `${binding.name}${binding.typeName ? `: ${binding.typeName}` : ''}`,
-      detail: scalar ? `Scalar value (${binding.role})` : `Declared as ${binding.role}`,
+      detail: binding.scalar ? `Scalar value (${binding.role})` : `Declared as ${binding.role}`,
       lane: binding.lane,
       parentLane: 0,
       line: binding.range.start.line + 1,
@@ -264,6 +266,31 @@ export function buildOwnershipGraph(
     }
   }
 
+  const frozenBorrowIds = new Set<number>();
+  const releasedBorrowIds = new Set<number>();
+  const loanedIds = new Set<number>();
+  let hasMovedTransition = false;
+
+  for (const [idx, entry] of (memoryGraph.transitions ?? []).entries()) {
+    const built = buildTransitionRow(idx, entry, bindingById, bindings, ZERO_RANGE);
+    if (!built) {
+      continue;
+    }
+    if (built.row.kind === 'transfer') {
+      hasMovedTransition = true;
+    }
+    if (built.frozenBorrowId !== undefined) {
+      frozenBorrowIds.add(built.frozenBorrowId);
+    }
+    if (built.releasedBorrowId !== undefined) {
+      releasedBorrowIds.add(built.releasedBorrowId);
+    }
+    if (built.loanedId !== undefined) {
+      loanedIds.add(built.loanedId);
+    }
+    rows.push(built.row);
+  }
+
   const borrowOwners = new Map<number, BindingSummary>();
   for (const node of nodes) {
     if (typeof node.id !== 'string') {
@@ -274,12 +301,18 @@ export function buildOwnershipGraph(
       const owner = resolveBindingReference(ownerByTarget.get(node.id), range, bindingById, bindings);
       if (!owner) continue;
       const borrowId = Number(node.id.replace('borrow:', ''));
-      if (Number.isFinite(borrowId)) borrowOwners.set(borrowId, owner);
+      if (Number.isFinite(borrowId)) {
+        borrowOwners.set(borrowId, owner);
+        if (frozenBorrowIds.has(borrowId)) {
+          continue;
+        }
+      }
       rows.push({
         id: node.id,
         bindingId: owner.id,
         bindingName: owner.name,
         bindingType: owner.typeName,
+        isScalar: owner.scalar,
         role: 'abs',
         kind: 'view',
         state: formatCompilerState(node.state, 'Frozen'),
@@ -295,6 +328,10 @@ export function buildOwnershipGraph(
       const range = readRange(node.range);
       const owner = resolveBindingReference(ownerByTarget.get(node.id), range, bindingById, bindings);
       if (!owner) continue;
+      const loanId = Number(node.id.replace('loan:', ''));
+      if (Number.isFinite(loanId) && loanedIds.has(loanId)) {
+        continue;
+      }
       const callee = typeof node.callee === 'string' ? node.callee : 'call';
       const param = typeof node.parameter === 'string' ? node.parameter : 'arg';
       rows.push({
@@ -302,6 +339,7 @@ export function buildOwnershipGraph(
         bindingId: owner.id,
         bindingName: owner.name,
         bindingType: owner.typeName,
+        isScalar: owner.scalar,
         role: 'ins',
         kind: 'loan',
         state: formatCompilerState(node.state, 'Suspended'),
@@ -324,6 +362,7 @@ export function buildOwnershipGraph(
           range,
           bindingById,
           borrowOwners,
+          releasedBorrowIds,
         );
         if (row) {
           rows.push(row);
@@ -332,19 +371,8 @@ export function buildOwnershipGraph(
     }
   }
 
-  let hasMovedTransition = false;
-  for (const [idx, entry] of (memoryGraph.transitions ?? []).entries()) {
-    const row = buildTransitionRow(idx, entry, bindingById, bindings, ZERO_RANGE);
-    if (row) {
-      if (row.kind === 'transfer') {
-        hasMovedTransition = true;
-      }
-      rows.push(row);
-    }
-  }
-
   if (!hasMovedTransition) {
-    const movedBindings = bindings.filter(b => b.state.toLowerCase() === 'moved');
+    const movedBindings = bindings.filter(b => !b.scalar && b.state.toLowerCase() === 'moved');
     for (const [idx, argRole] of (semanticModel?.argumentRoles ?? []).entries()) {
       const role = normalizeRole(argRole.role);
       if (role !== 'dat') continue;
@@ -356,7 +384,7 @@ export function buildOwnershipGraph(
         bindings,
       );
       const movedOwner = explicitOwner ?? (movedBindings.length === 1 ? movedBindings[0] : undefined);
-      if (!movedOwner || isScalarType(movedOwner.typeName)) continue;
+      if (!movedOwner || movedOwner.scalar) continue;
       const callee = typeof argRole.callee === 'string' ? argRole.callee : 'call';
       const param = typeof argRole.parameter === 'string' ? argRole.parameter : 'arg';
       rows.push({
@@ -364,6 +392,7 @@ export function buildOwnershipGraph(
         bindingId: movedOwner.id,
         bindingName: movedOwner.name,
         bindingType: movedOwner.typeName,
+        isScalar: false,
         role: 'dat',
         kind: 'transfer',
         state: 'Moved',
@@ -431,7 +460,7 @@ export function buildOwnershipGraph(
 export function layoutOwnershipLanes(rows: OwnershipEventRow[]): number {
   const lastIndexByBinding = new Map<string, number>();
   rows.forEach((row, index) => {
-    if (row.kind !== 'verb' && row.kind !== 'value') {
+    if (row.kind !== 'verb' && row.kind !== 'value' && !row.isScalar) {
       lastIndexByBinding.set(row.bindingId, index);
     }
   });
@@ -474,8 +503,8 @@ export function layoutOwnershipLanes(rows: OwnershipEventRow[]): number {
 
     const railsAbove = snapshotRails();
 
-    if (row.kind === 'value') {
-      // REQ-COPY-0017: Scalars are values and carry no ownership lane or edges.
+    if (row.kind === 'value' || row.isScalar) {
+      // REQ-COPY-0017 / REQ-COPY-0027: Scalars are values and carry no ownership lane or arcs.
       row.lane = 0;
       row.parentLane = 0;
       row.mergeToLane = undefined;

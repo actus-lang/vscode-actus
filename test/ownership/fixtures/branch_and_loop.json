@@ -1,0 +1,1647 @@
+{
+  "memoryGraph": {
+    "complete": true,
+    "document": {
+      "uri": "file:///tmp/branch_and_loop.act",
+      "version": 1
+    },
+    "edges": [
+      {
+        "from": "binding:\"data\"",
+        "kind": "viewOrigin",
+        "range": {
+          "endByte": 230,
+          "range": {
+            "end": {
+              "character": 24,
+              "line": 11
+            },
+            "start": {
+              "character": 4,
+              "line": 11
+            }
+          },
+          "startByte": 210
+        },
+        "to": "borrow:0"
+      },
+      {
+        "from": "cleanup:0",
+        "kind": "cleanup",
+        "range": {
+          "endByte": 66,
+          "range": {
+            "end": {
+              "character": 1,
+              "line": 3
+            },
+            "start": {
+              "character": 36,
+              "line": 0
+            }
+          },
+          "startByte": 36
+        },
+        "to": "scope:0"
+      },
+      {
+        "from": "cleanup:1",
+        "kind": "cleanup",
+        "range": {
+          "endByte": 198,
+          "range": {
+            "end": {
+              "character": 3,
+              "line": 10
+            },
+            "start": {
+              "character": 10,
+              "line": 7
+            }
+          },
+          "startByte": 152
+        },
+        "to": "scope:1"
+      },
+      {
+        "from": "cleanup:2",
+        "kind": "cleanup",
+        "range": {
+          "endByte": 234,
+          "range": {
+            "end": {
+              "character": 3,
+              "line": 12
+            },
+            "start": {
+              "character": 9,
+              "line": 10
+            }
+          },
+          "startByte": 204
+        },
+        "to": "scope:1"
+      },
+      {
+        "from": "cleanup:3",
+        "kind": "cleanup",
+        "range": {
+          "endByte": 248,
+          "range": {
+            "end": {
+              "character": 1,
+              "line": 14
+            },
+            "start": {
+              "character": 40,
+              "line": 5
+            }
+          },
+          "startByte": 108
+        },
+        "to": "scope:0"
+      },
+      {
+        "from": "cleanup:4",
+        "kind": "cleanup",
+        "range": {
+          "endByte": 392,
+          "range": {
+            "end": {
+              "character": 5,
+              "line": 22
+            },
+            "start": {
+              "character": 12,
+              "line": 19
+            }
+          },
+          "startByte": 343
+        },
+        "to": "scope:2"
+      },
+      {
+        "from": "cleanup:5",
+        "kind": "cleanup",
+        "range": {
+          "endByte": 396,
+          "range": {
+            "end": {
+              "character": 3,
+              "line": 23
+            },
+            "start": {
+              "character": 7,
+              "line": 18
+            }
+          },
+          "startByte": 329
+        },
+        "to": "scope:1"
+      },
+      {
+        "from": "cleanup:6",
+        "kind": "cleanup",
+        "range": {
+          "endByte": 410,
+          "range": {
+            "end": {
+              "character": 1,
+              "line": 25
+            },
+            "start": {
+              "character": 38,
+              "line": 16
+            }
+          },
+          "startByte": 288
+        },
+        "to": "scope:0"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "binding:0",
+        "kind": "binding",
+        "name": "bytes",
+        "range": {
+          "end": {
+            "character": 27,
+            "line": 0
+          },
+          "start": {
+            "character": 10,
+            "line": 0
+          }
+        },
+        "role": "dat",
+        "scalar": false,
+        "state": "Dropped"
+      },
+      {
+        "id": "binding:1",
+        "kind": "binding",
+        "name": "flag",
+        "range": {
+          "end": {
+            "character": 31,
+            "line": 5
+          },
+          "start": {
+            "character": 17,
+            "line": 5
+          }
+        },
+        "role": "abs",
+        "scalar": true,
+        "state": "Active"
+      },
+      {
+        "id": "binding:2",
+        "kind": "binding",
+        "name": "data",
+        "range": {
+          "end": {
+            "character": 31,
+            "line": 6
+          },
+          "start": {
+            "character": 2,
+            "line": 6
+          }
+        },
+        "role": "erg",
+        "scalar": false,
+        "state": "Active"
+      },
+      {
+        "id": "binding:3",
+        "kind": "binding",
+        "name": "view",
+        "range": {
+          "end": {
+            "character": 24,
+            "line": 11
+          },
+          "start": {
+            "character": 4,
+            "line": 11
+          }
+        },
+        "role": "abs",
+        "scalar": false,
+        "state": "Active"
+      },
+      {
+        "id": "binding:4",
+        "kind": "binding",
+        "name": "flag",
+        "range": {
+          "end": {
+            "character": 29,
+            "line": 16
+          },
+          "start": {
+            "character": 15,
+            "line": 16
+          }
+        },
+        "role": "abs",
+        "scalar": true,
+        "state": "Active"
+      },
+      {
+        "id": "binding:5",
+        "kind": "binding",
+        "name": "item",
+        "range": {
+          "end": {
+            "character": 31,
+            "line": 17
+          },
+          "start": {
+            "character": 2,
+            "line": 17
+          }
+        },
+        "role": "erg",
+        "scalar": false,
+        "state": "Moved"
+      },
+      {
+        "id": "borrow:0",
+        "kind": "view",
+        "range": {
+          "endByte": 230,
+          "range": {
+            "end": {
+              "character": 24,
+              "line": 11
+            },
+            "start": {
+              "character": 4,
+              "line": 11
+            }
+          },
+          "startByte": 210
+        },
+        "state": "Frozen"
+      },
+      {
+        "actions": [],
+        "id": "cleanup:0",
+        "kind": "cleanup",
+        "range": {
+          "endByte": 66,
+          "range": {
+            "end": {
+              "character": 1,
+              "line": 3
+            },
+            "start": {
+              "character": 36,
+              "line": 0
+            }
+          },
+          "startByte": 36
+        },
+        "state": "Planned"
+      },
+      {
+        "actions": [],
+        "id": "cleanup:1",
+        "kind": "cleanup",
+        "range": {
+          "endByte": 198,
+          "range": {
+            "end": {
+              "character": 3,
+              "line": 10
+            },
+            "start": {
+              "character": 10,
+              "line": 7
+            }
+          },
+          "startByte": 152
+        },
+        "state": "Planned"
+      },
+      {
+        "actions": [
+          {
+            "borrowId": 0,
+            "kind": "endBorrow"
+          }
+        ],
+        "id": "cleanup:2",
+        "kind": "cleanup",
+        "range": {
+          "endByte": 234,
+          "range": {
+            "end": {
+              "character": 3,
+              "line": 12
+            },
+            "start": {
+              "character": 9,
+              "line": 10
+            }
+          },
+          "startByte": 204
+        },
+        "state": "Planned"
+      },
+      {
+        "actions": [
+          {
+            "bindingIndex": 2,
+            "kind": "dropBinding"
+          }
+        ],
+        "id": "cleanup:3",
+        "kind": "cleanup",
+        "range": {
+          "endByte": 248,
+          "range": {
+            "end": {
+              "character": 1,
+              "line": 14
+            },
+            "start": {
+              "character": 40,
+              "line": 5
+            }
+          },
+          "startByte": 108
+        },
+        "state": "Planned"
+      },
+      {
+        "actions": [],
+        "id": "cleanup:4",
+        "kind": "cleanup",
+        "range": {
+          "endByte": 392,
+          "range": {
+            "end": {
+              "character": 5,
+              "line": 22
+            },
+            "start": {
+              "character": 12,
+              "line": 19
+            }
+          },
+          "startByte": 343
+        },
+        "state": "Planned"
+      },
+      {
+        "actions": [],
+        "id": "cleanup:5",
+        "kind": "cleanup",
+        "range": {
+          "endByte": 396,
+          "range": {
+            "end": {
+              "character": 3,
+              "line": 23
+            },
+            "start": {
+              "character": 7,
+              "line": 18
+            }
+          },
+          "startByte": 329
+        },
+        "state": "Planned"
+      },
+      {
+        "actions": [],
+        "id": "cleanup:6",
+        "kind": "cleanup",
+        "range": {
+          "endByte": 410,
+          "range": {
+            "end": {
+              "character": 1,
+              "line": 25
+            },
+            "start": {
+              "character": 38,
+              "line": 16
+            }
+          },
+          "startByte": 288
+        },
+        "state": "Planned"
+      },
+      {
+        "active": true,
+        "id": "declaration:\"take\"",
+        "kind": "declaration",
+        "name": "take",
+        "range": {
+          "endByte": 66,
+          "range": {
+            "end": {
+              "character": 1,
+              "line": 3
+            },
+            "start": {
+              "character": 0,
+              "line": 0
+            }
+          },
+          "startByte": 0
+        }
+      },
+      {
+        "active": true,
+        "id": "declaration:\"branch_demo\"",
+        "kind": "declaration",
+        "name": "branch_demo",
+        "range": {
+          "endByte": 248,
+          "range": {
+            "end": {
+              "character": 1,
+              "line": 14
+            },
+            "start": {
+              "character": 0,
+              "line": 5
+            }
+          },
+          "startByte": 68
+        }
+      },
+      {
+        "active": true,
+        "id": "declaration:\"loop_demo\"",
+        "kind": "declaration",
+        "name": "loop_demo",
+        "range": {
+          "endByte": 410,
+          "range": {
+            "end": {
+              "character": 1,
+              "line": 25
+            },
+            "start": {
+              "character": 0,
+              "line": 16
+            }
+          },
+          "startByte": 250
+        }
+      }
+    ],
+    "schemaVersion": 1,
+    "sourceEncoding": "utf-8-to-utf-16",
+    "state": "available",
+    "transitions": [
+      {
+        "from": null,
+        "node": "binding:0",
+        "range": {
+          "end": {
+            "character": 27,
+            "line": 0
+          },
+          "start": {
+            "character": 10,
+            "line": 0
+          }
+        },
+        "source": "semantic-analysis",
+        "to": "Dropped"
+      },
+      {
+        "cause": {
+          "kind": "explicitDrop"
+        },
+        "from": {
+          "access": "Mutable",
+          "ownership": "Active"
+        },
+        "kind": "dropped",
+        "node": "binding:0",
+        "range": {
+          "end": {
+            "character": 14,
+            "line": 1
+          },
+          "start": {
+            "character": 2,
+            "line": 1
+          }
+        },
+        "source": "ownership-history",
+        "to": {
+          "access": "Mutable",
+          "ownership": "Dropped"
+        }
+      },
+      {
+        "from": null,
+        "node": "binding:1",
+        "range": {
+          "end": {
+            "character": 31,
+            "line": 5
+          },
+          "start": {
+            "character": 17,
+            "line": 5
+          }
+        },
+        "source": "semantic-analysis",
+        "to": "Active"
+      },
+      {
+        "from": null,
+        "node": "binding:2",
+        "range": {
+          "end": {
+            "character": 31,
+            "line": 6
+          },
+          "start": {
+            "character": 2,
+            "line": 6
+          }
+        },
+        "source": "semantic-analysis",
+        "to": "Active"
+      },
+      {
+        "cause": {
+          "callee": "take",
+          "kind": "datArgument",
+          "parameter": "bytes"
+        },
+        "from": {
+          "access": "Mutable",
+          "ownership": "Active"
+        },
+        "kind": "moved",
+        "node": "binding:2",
+        "range": {
+          "end": {
+            "character": 24,
+            "line": 8
+          },
+          "start": {
+            "character": 20,
+            "line": 8
+          }
+        },
+        "source": "ownership-history",
+        "to": {
+          "access": "Mutable",
+          "ownership": "Moved"
+        }
+      },
+      {
+        "cause": {
+          "construct": "if",
+          "kind": "branchStart"
+        },
+        "from": {
+          "access": "Mutable",
+          "ownership": "Moved"
+        },
+        "kind": "restored",
+        "node": "binding:2",
+        "range": {
+          "end": {
+            "character": 9,
+            "line": 10
+          },
+          "start": {
+            "character": 9,
+            "line": 10
+          }
+        },
+        "source": "ownership-history",
+        "to": {
+          "access": "Mutable",
+          "ownership": "Active"
+        }
+      },
+      {
+        "cause": {
+          "borrowId": 0,
+          "holder": null,
+          "kind": "view"
+        },
+        "from": {
+          "access": "Mutable",
+          "ownership": "Active"
+        },
+        "kind": "frozen",
+        "node": "binding:2",
+        "range": {
+          "end": {
+            "character": 24,
+            "line": 11
+          },
+          "start": {
+            "character": 4,
+            "line": 11
+          }
+        },
+        "source": "ownership-history",
+        "to": {
+          "access": {
+            "borrowIds": [
+              0
+            ],
+            "state": "Frozen"
+          },
+          "ownership": "Active"
+        }
+      },
+      {
+        "cause": {
+          "borrowId": 0,
+          "kind": "viewEnded"
+        },
+        "from": {
+          "access": {
+            "borrowIds": [
+              0
+            ],
+            "state": "Frozen"
+          },
+          "ownership": "Active"
+        },
+        "kind": "released",
+        "node": "binding:2",
+        "range": {
+          "end": {
+            "character": 3,
+            "line": 12
+          },
+          "start": {
+            "character": 3,
+            "line": 12
+          }
+        },
+        "source": "ownership-history",
+        "to": {
+          "access": "Mutable",
+          "ownership": "Active"
+        }
+      },
+      {
+        "from": null,
+        "node": "binding:3",
+        "range": {
+          "end": {
+            "character": 24,
+            "line": 11
+          },
+          "start": {
+            "character": 4,
+            "line": 11
+          }
+        },
+        "source": "semantic-analysis",
+        "to": "Active"
+      },
+      {
+        "from": null,
+        "node": "binding:4",
+        "range": {
+          "end": {
+            "character": 29,
+            "line": 16
+          },
+          "start": {
+            "character": 15,
+            "line": 16
+          }
+        },
+        "source": "semantic-analysis",
+        "to": "Active"
+      },
+      {
+        "from": null,
+        "node": "binding:5",
+        "range": {
+          "end": {
+            "character": 31,
+            "line": 17
+          },
+          "start": {
+            "character": 2,
+            "line": 17
+          }
+        },
+        "source": "semantic-analysis",
+        "to": "Moved"
+      },
+      {
+        "cause": {
+          "callee": "take",
+          "kind": "datArgument",
+          "parameter": "bytes"
+        },
+        "from": {
+          "access": "Mutable",
+          "ownership": "Active"
+        },
+        "kind": "moved",
+        "node": "binding:5",
+        "range": {
+          "end": {
+            "character": 26,
+            "line": 20
+          },
+          "start": {
+            "character": 22,
+            "line": 20
+          }
+        },
+        "source": "ownership-history",
+        "to": {
+          "access": "Mutable",
+          "ownership": "Moved"
+        }
+      },
+      {
+        "cause": {
+          "construct": "if",
+          "kind": "branchStart"
+        },
+        "from": {
+          "access": "Mutable",
+          "ownership": "Moved"
+        },
+        "kind": "restored",
+        "node": "binding:5",
+        "range": {
+          "end": {
+            "character": 5,
+            "line": 22
+          },
+          "start": {
+            "character": 5,
+            "line": 22
+          }
+        },
+        "source": "ownership-history",
+        "to": {
+          "access": "Mutable",
+          "ownership": "Active"
+        }
+      },
+      {
+        "cause": {
+          "construct": "loop",
+          "kind": "branchJoin"
+        },
+        "from": {
+          "access": "Mutable",
+          "ownership": "Active"
+        },
+        "kind": "joined",
+        "node": "binding:5",
+        "range": {
+          "end": {
+            "character": 3,
+            "line": 23
+          },
+          "start": {
+            "character": 3,
+            "line": 23
+          }
+        },
+        "source": "ownership-history",
+        "to": {
+          "access": "Mutable",
+          "ownership": "Moved"
+        }
+      }
+    ]
+  },
+  "semanticModel": {
+    "argumentRoles": [
+      {
+        "argumentRange": {
+          "endByte": 178,
+          "range": {
+            "end": {
+              "character": 24,
+              "line": 8
+            },
+            "start": {
+              "character": 20,
+              "line": 8
+            }
+          },
+          "startByte": 174
+        },
+        "callRange": {
+          "endByte": 179,
+          "range": {
+            "end": {
+              "character": 25,
+              "line": 8
+            },
+            "start": {
+              "character": 4,
+              "line": 8
+            }
+          },
+          "startByte": 158
+        },
+        "callee": "take",
+        "parameter": "bytes",
+        "role": "dat",
+        "source": "explicit"
+      },
+      {
+        "argumentRange": {
+          "endByte": 371,
+          "range": {
+            "end": {
+              "character": 26,
+              "line": 20
+            },
+            "start": {
+              "character": 22,
+              "line": 20
+            }
+          },
+          "startByte": 367
+        },
+        "callRange": {
+          "endByte": 372,
+          "range": {
+            "end": {
+              "character": 27,
+              "line": 20
+            },
+            "start": {
+              "character": 6,
+              "line": 20
+            }
+          },
+          "startByte": 351
+        },
+        "callee": "take",
+        "parameter": "bytes",
+        "role": "dat",
+        "source": "explicit"
+      }
+    ],
+    "bindings": [
+      {
+        "access": "Mutable",
+        "history": [
+          {
+            "access": "Mutable",
+            "cause": {
+              "kind": "explicitDrop"
+            },
+            "kind": "dropped",
+            "ownership": "Dropped",
+            "range": {
+              "end": {
+                "character": 14,
+                "line": 1
+              },
+              "start": {
+                "character": 2,
+                "line": 1
+              }
+            }
+          }
+        ],
+        "index": 0,
+        "indexed": {
+          "bounds": "0 <= index < length",
+          "elementType": "u8",
+          "outOfBounds": "deterministic runtime trap"
+        },
+        "name": "bytes",
+        "ownership": "Dropped",
+        "range": {
+          "end": {
+            "character": 27,
+            "line": 0
+          },
+          "start": {
+            "character": 10,
+            "line": 0
+          }
+        },
+        "role": "dat",
+        "scalar": false,
+        "type": "Buffer"
+      },
+      {
+        "access": "Mutable",
+        "history": [],
+        "index": 1,
+        "name": "flag",
+        "ownership": "Active",
+        "range": {
+          "end": {
+            "character": 31,
+            "line": 5
+          },
+          "start": {
+            "character": 17,
+            "line": 5
+          }
+        },
+        "role": "abs",
+        "scalar": true,
+        "type": "Bool"
+      },
+      {
+        "access": "Mutable",
+        "history": [
+          {
+            "access": "Mutable",
+            "cause": {
+              "callee": "take",
+              "kind": "datArgument",
+              "parameter": "bytes"
+            },
+            "kind": "moved",
+            "ownership": "Moved",
+            "range": {
+              "end": {
+                "character": 24,
+                "line": 8
+              },
+              "start": {
+                "character": 20,
+                "line": 8
+              }
+            }
+          },
+          {
+            "access": "Mutable",
+            "cause": {
+              "construct": "if",
+              "kind": "branchStart"
+            },
+            "kind": "restored",
+            "ownership": "Active",
+            "range": {
+              "end": {
+                "character": 9,
+                "line": 10
+              },
+              "start": {
+                "character": 9,
+                "line": 10
+              }
+            }
+          },
+          {
+            "access": {
+              "borrowIds": [
+                0
+              ],
+              "state": "Frozen"
+            },
+            "cause": {
+              "borrowId": 0,
+              "holder": null,
+              "kind": "view"
+            },
+            "kind": "frozen",
+            "ownership": "Active",
+            "range": {
+              "end": {
+                "character": 24,
+                "line": 11
+              },
+              "start": {
+                "character": 4,
+                "line": 11
+              }
+            }
+          },
+          {
+            "access": "Mutable",
+            "cause": {
+              "borrowId": 0,
+              "kind": "viewEnded"
+            },
+            "kind": "released",
+            "ownership": "Active",
+            "range": {
+              "end": {
+                "character": 3,
+                "line": 12
+              },
+              "start": {
+                "character": 3,
+                "line": 12
+              }
+            }
+          }
+        ],
+        "index": 2,
+        "indexed": {
+          "bounds": "0 <= index < length",
+          "elementType": "u8",
+          "outOfBounds": "deterministic runtime trap"
+        },
+        "name": "data",
+        "ownership": "Active",
+        "range": {
+          "end": {
+            "character": 31,
+            "line": 6
+          },
+          "start": {
+            "character": 2,
+            "line": 6
+          }
+        },
+        "role": "erg",
+        "scalar": false,
+        "type": "Buffer"
+      },
+      {
+        "access": "Mutable",
+        "history": [],
+        "index": 3,
+        "indexed": {
+          "bounds": "0 <= index < length",
+          "elementType": "u8",
+          "outOfBounds": "deterministic runtime trap"
+        },
+        "name": "view",
+        "ownership": "Active",
+        "range": {
+          "end": {
+            "character": 24,
+            "line": 11
+          },
+          "start": {
+            "character": 4,
+            "line": 11
+          }
+        },
+        "role": "abs",
+        "scalar": false,
+        "type": "Buffer"
+      },
+      {
+        "access": "Mutable",
+        "history": [],
+        "index": 4,
+        "name": "flag",
+        "ownership": "Active",
+        "range": {
+          "end": {
+            "character": 29,
+            "line": 16
+          },
+          "start": {
+            "character": 15,
+            "line": 16
+          }
+        },
+        "role": "abs",
+        "scalar": true,
+        "type": "Bool"
+      },
+      {
+        "access": "Mutable",
+        "history": [
+          {
+            "access": "Mutable",
+            "cause": {
+              "callee": "take",
+              "kind": "datArgument",
+              "parameter": "bytes"
+            },
+            "kind": "moved",
+            "ownership": "Moved",
+            "range": {
+              "end": {
+                "character": 26,
+                "line": 20
+              },
+              "start": {
+                "character": 22,
+                "line": 20
+              }
+            }
+          },
+          {
+            "access": "Mutable",
+            "cause": {
+              "construct": "if",
+              "kind": "branchStart"
+            },
+            "kind": "restored",
+            "ownership": "Active",
+            "range": {
+              "end": {
+                "character": 5,
+                "line": 22
+              },
+              "start": {
+                "character": 5,
+                "line": 22
+              }
+            }
+          },
+          {
+            "access": "Mutable",
+            "cause": {
+              "construct": "loop",
+              "kind": "branchJoin"
+            },
+            "kind": "joined",
+            "ownership": "Moved",
+            "range": {
+              "end": {
+                "character": 3,
+                "line": 23
+              },
+              "start": {
+                "character": 3,
+                "line": 23
+              }
+            }
+          }
+        ],
+        "index": 5,
+        "indexed": {
+          "bounds": "0 <= index < length",
+          "elementType": "u8",
+          "outOfBounds": "deterministic runtime trap"
+        },
+        "name": "item",
+        "ownership": "Moved",
+        "range": {
+          "end": {
+            "character": 31,
+            "line": 17
+          },
+          "start": {
+            "character": 2,
+            "line": 17
+          }
+        },
+        "role": "erg",
+        "scalar": false,
+        "type": "Buffer"
+      }
+    ],
+    "borrows": [
+      {
+        "field": null,
+        "id": 0,
+        "originRange": {
+          "endByte": 230,
+          "range": {
+            "end": {
+              "character": 24,
+              "line": 11
+            },
+            "start": {
+              "character": 4,
+              "line": 11
+            }
+          },
+          "startByte": 210
+        },
+        "owner": "data",
+        "scopeDepth": 2
+      }
+    ],
+    "cleanup": [
+      {
+        "actions": [],
+        "depth": 0,
+        "range": {
+          "endByte": 66,
+          "range": {
+            "end": {
+              "character": 1,
+              "line": 3
+            },
+            "start": {
+              "character": 36,
+              "line": 0
+            }
+          },
+          "startByte": 36
+        }
+      },
+      {
+        "actions": [],
+        "depth": 1,
+        "range": {
+          "endByte": 198,
+          "range": {
+            "end": {
+              "character": 3,
+              "line": 10
+            },
+            "start": {
+              "character": 10,
+              "line": 7
+            }
+          },
+          "startByte": 152
+        }
+      },
+      {
+        "actions": [
+          {
+            "borrowId": 0,
+            "kind": "endBorrow"
+          }
+        ],
+        "depth": 1,
+        "range": {
+          "endByte": 234,
+          "range": {
+            "end": {
+              "character": 3,
+              "line": 12
+            },
+            "start": {
+              "character": 9,
+              "line": 10
+            }
+          },
+          "startByte": 204
+        }
+      },
+      {
+        "actions": [
+          {
+            "bindingIndex": 2,
+            "kind": "dropBinding"
+          }
+        ],
+        "depth": 0,
+        "range": {
+          "endByte": 248,
+          "range": {
+            "end": {
+              "character": 1,
+              "line": 14
+            },
+            "start": {
+              "character": 40,
+              "line": 5
+            }
+          },
+          "startByte": 108
+        }
+      },
+      {
+        "actions": [],
+        "depth": 2,
+        "range": {
+          "endByte": 392,
+          "range": {
+            "end": {
+              "character": 5,
+              "line": 22
+            },
+            "start": {
+              "character": 12,
+              "line": 19
+            }
+          },
+          "startByte": 343
+        }
+      },
+      {
+        "actions": [],
+        "depth": 1,
+        "range": {
+          "endByte": 396,
+          "range": {
+            "end": {
+              "character": 3,
+              "line": 23
+            },
+            "start": {
+              "character": 7,
+              "line": 18
+            }
+          },
+          "startByte": 329
+        }
+      },
+      {
+        "actions": [],
+        "depth": 0,
+        "range": {
+          "endByte": 410,
+          "range": {
+            "end": {
+              "character": 1,
+              "line": 25
+            },
+            "start": {
+              "character": 38,
+              "line": 16
+            }
+          },
+          "startByte": 288
+        }
+      }
+    ],
+    "conditionals": [
+      {
+        "condition": {
+          "range": {
+            "endByte": 151,
+            "range": {
+              "end": {
+                "character": 9,
+                "line": 7
+              },
+              "start": {
+                "character": 5,
+                "line": 7
+              }
+            },
+            "startByte": 147
+          },
+          "type": "Bool"
+        },
+        "elseType": null,
+        "range": {
+          "endByte": 234,
+          "range": {
+            "end": {
+              "character": 3,
+              "line": 12
+            },
+            "start": {
+              "character": 2,
+              "line": 7
+            }
+          },
+          "startByte": 144
+        },
+        "thenType": null
+      },
+      {
+        "condition": {
+          "range": {
+            "endByte": 342,
+            "range": {
+              "end": {
+                "character": 11,
+                "line": 19
+              },
+              "start": {
+                "character": 7,
+                "line": 19
+              }
+            },
+            "startByte": 338
+          },
+          "type": "Bool"
+        },
+        "elseType": null,
+        "range": {
+          "endByte": 392,
+          "range": {
+            "end": {
+              "character": 5,
+              "line": 22
+            },
+            "start": {
+              "character": 4,
+              "line": 19
+            }
+          },
+          "startByte": 335
+        },
+        "thenType": null
+      }
+    ],
+    "declarations": [
+      {
+        "active": true,
+        "contract": null,
+        "limitless": null,
+        "name": "take",
+        "range": {
+          "endByte": 66,
+          "range": {
+            "end": {
+              "character": 1,
+              "line": 3
+            },
+            "start": {
+              "character": 0,
+              "line": 0
+            }
+          },
+          "startByte": 0
+        }
+      },
+      {
+        "active": true,
+        "contract": null,
+        "limitless": null,
+        "name": "branch_demo",
+        "range": {
+          "endByte": 248,
+          "range": {
+            "end": {
+              "character": 1,
+              "line": 14
+            },
+            "start": {
+              "character": 0,
+              "line": 5
+            }
+          },
+          "startByte": 68
+        }
+      },
+      {
+        "active": true,
+        "contract": null,
+        "limitless": null,
+        "name": "loop_demo",
+        "range": {
+          "endByte": 410,
+          "range": {
+            "end": {
+              "character": 1,
+              "line": 25
+            },
+            "start": {
+              "character": 0,
+              "line": 16
+            }
+          },
+          "startByte": 250
+        }
+      }
+    ],
+    "document": {
+      "uri": "file:///tmp/branch_and_loop.act",
+      "version": 1
+    },
+    "literals": [
+      {
+        "kind": "integer",
+        "range": {
+          "endByte": 63,
+          "range": {
+            "end": {
+              "character": 10,
+              "line": 2
+            },
+            "start": {
+              "character": 9,
+              "line": 2
+            }
+          },
+          "startByte": 62
+        },
+        "suffix": null,
+        "type": null,
+        "value": "0"
+      },
+      {
+        "kind": "integer",
+        "range": {
+          "endByte": 139,
+          "range": {
+            "end": {
+              "character": 29,
+              "line": 6
+            },
+            "start": {
+              "character": 28,
+              "line": 6
+            }
+          },
+          "startByte": 138
+        },
+        "suffix": null,
+        "type": null,
+        "value": "4"
+      },
+      {
+        "kind": "integer",
+        "range": {
+          "endByte": 193,
+          "range": {
+            "end": {
+              "character": 12,
+              "line": 9
+            },
+            "start": {
+              "character": 11,
+              "line": 9
+            }
+          },
+          "startByte": 192
+        },
+        "suffix": null,
+        "type": null,
+        "value": "0"
+      },
+      {
+        "kind": "integer",
+        "range": {
+          "endByte": 245,
+          "range": {
+            "end": {
+              "character": 10,
+              "line": 13
+            },
+            "start": {
+              "character": 9,
+              "line": 13
+            }
+          },
+          "startByte": 244
+        },
+        "suffix": null,
+        "type": null,
+        "value": "1"
+      },
+      {
+        "kind": "integer",
+        "range": {
+          "endByte": 319,
+          "range": {
+            "end": {
+              "character": 29,
+              "line": 17
+            },
+            "start": {
+              "character": 28,
+              "line": 17
+            }
+          },
+          "startByte": 318
+        },
+        "suffix": null,
+        "type": null,
+        "value": "4"
+      },
+      {
+        "kind": "integer",
+        "range": {
+          "endByte": 407,
+          "range": {
+            "end": {
+              "character": 10,
+              "line": 24
+            },
+            "start": {
+              "character": 9,
+              "line": 24
+            }
+          },
+          "startByte": 406
+        },
+        "suffix": null,
+        "type": null,
+        "value": "0"
+      }
+    ],
+    "loans": [],
+    "packs": [],
+    "serializations": [],
+    "state": "available",
+    "target": {
+      "architecture": "X86_64",
+      "capabilities": [
+        "semantic-analysis",
+        "ownership-records",
+        "pack-layouts",
+        "checked-indexing",
+        "hosted-runtime"
+      ],
+      "endianness": "Little",
+      "entryContract": "hosted",
+      "objectFormat": "Elf",
+      "platform": "unix",
+      "pointerWidth": "U64",
+      "triple": "x86_64-unknown-linux-gnu"
+    }
+  }
+}
