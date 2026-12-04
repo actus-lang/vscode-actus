@@ -508,20 +508,7 @@
         "state": "Planned"
       },
       {
-        "actions": [
-          {
-            "bindingIndex": 6,
-            "kind": "dropBinding"
-          },
-          {
-            "bindingIndex": 5,
-            "kind": "dropBinding"
-          },
-          {
-            "bindingIndex": 4,
-            "kind": "dropBinding"
-          }
-        ],
+        "actions": [],
         "id": "cleanup:5",
         "kind": "cleanup",
         "range": {
@@ -1670,20 +1657,7 @@
         }
       },
       {
-        "actions": [
-          {
-            "bindingIndex": 6,
-            "kind": "dropBinding"
-          },
-          {
-            "bindingIndex": 5,
-            "kind": "dropBinding"
-          },
-          {
-            "bindingIndex": 4,
-            "kind": "dropBinding"
-          }
-        ],
+        "actions": [],
         "depth": 0,
         "range": {
           "endByte": 554,

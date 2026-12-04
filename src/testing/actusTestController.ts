@@ -8,6 +8,7 @@ import {
   buildActusTestArgs,
   colorizeActusTestOutput,
   discoverMetaTests,
+  matchTestResult,
   parseActusTestOutput,
 } from './testDiscovery';
 
@@ -163,6 +164,7 @@ export class ActusTestController implements vscode.Disposable {
           filePath: relFile,
           testName: singleTest,
           exact: Boolean(singleTest),
+          profile: configuration.profile,
         });
 
         for (const item of items) {
@@ -176,11 +178,10 @@ export class ActusTestController implements vscode.Disposable {
           onOutput: (_, chunk) => run.appendOutput(colorizeActusTestOutput(chunk)),
         });
         const parsed = parseActusTestOutput(`${result.stdout}\n${result.stderr}`);
-        const byName = new Map(parsed.map(entry => [entry.testName, entry]));
 
         for (const item of items) {
           const name = this.metadata.get(item)?.testName;
-          const outcome = name ? byName.get(name) : undefined;
+          const outcome = name ? matchTestResult(parsed, relFile, name) : undefined;
           if (outcome) {
             if (outcome.passed) {
               run.passed(item, outcome.durationMs);

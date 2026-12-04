@@ -43,12 +43,26 @@ export function commandEntries(): ActusCommandEntry[] {
   return COMMANDS.map(entry => ({ ...entry }));
 }
 
-export function commandArguments(id: ActusCommandId, sourcePath?: string): string[] {
+export function isActusCommandId(value: unknown): value is ActusCommandId {
+  return typeof value === 'string' && COMMANDS.some(entry => entry.id === value);
+}
+
+export function commandArguments(id: ActusCommandId, sourcePath?: string, profile?: string): string[] {
   if (id === 'new') {
     return ['init'];
   }
-  if (id === 'check' || id === 'build' || id === 'run') {
-    return sourcePath ? [id, sourcePath] : [id];
+  if (id === 'check') {
+    return sourcePath ? ['check', sourcePath] : ['check'];
+  }
+  if (id === 'build' || id === 'run') {
+    const args = sourcePath ? [id, sourcePath] : [id];
+    if (profile) {
+      args.push('--profile', profile);
+    }
+    return args;
+  }
+  if (id === 'test') {
+    return profile ? ['test', '--profile', profile] : ['test'];
   }
   if (id === 'fix') return sourcePath ? ['fix', sourcePath] : ['fix'];
   if (id === 'fmt') return sourcePath ? ['fmt', sourcePath] : ['fmt'];

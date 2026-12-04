@@ -5,6 +5,7 @@ const {
   buildActusTestArgs,
   colorizeActusTestOutput,
   discoverMetaTests,
+  matchTestResult,
   parseActusTestOutput,
 } = require('../../out/testing/testDiscovery.js');
 
@@ -65,6 +66,29 @@ test('builds actus test CLI arguments for suite, file, and exact single-test run
     buildActusTestArgs({ filePath: 'tests/math.act', testName: 'test_add', exact: true }),
     ['test', '--file', 'tests/math.act', 'test_add', '--exact'],
   );
+  assert.deepEqual(
+    buildActusTestArgs({ filePath: 'tests/math.act', profile: 'release' }),
+    ['test', '--file', 'tests/math.act', '--profile', 'release'],
+  );
+});
+
+test('matches test results by module path and verb name when two files share the same verb name', () => {
+  const output = [
+    'running 2 tests (0 filtered)',
+    'test alpha::test_same ... ok (10 ms, exit code 0)',
+    'test tests::test_same ... FAILED (12 ms, exit code 1)',
+  ].join('\n');
+
+  const parsed = parseActusTestOutput(output);
+  const alphaResult = matchTestResult(parsed, 'src/alpha/tests/a.act', 'test_same');
+  assert.ok(alphaResult, 'expected match for src/alpha/tests/a.act');
+  assert.equal(alphaResult.moduleName, 'alpha');
+  assert.equal(alphaResult.passed, true);
+
+  const rootTestsResult = matchTestResult(parsed, 'tests/first.act', 'test_same');
+  assert.ok(rootTestsResult, 'expected match for tests/first.act');
+  assert.equal(rootTestsResult.moduleName, 'tests');
+  assert.equal(rootTestsResult.passed, false);
 });
 
 test('colorizes ok and FAILED Actus test output lines with ANSI colors', () => {

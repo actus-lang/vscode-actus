@@ -59,7 +59,7 @@ export class ActusTaskProvider implements vscode.TaskProvider {
       ...configuration,
       workspaceFolder: folder,
     });
-    const args = buildActusTaskArgs(definition);
+    const args = buildActusTaskArgs(definition, configuration.profile);
     const execution = new vscode.ProcessExecution(command, args, {
       cwd: folder.uri.fsPath,
     });

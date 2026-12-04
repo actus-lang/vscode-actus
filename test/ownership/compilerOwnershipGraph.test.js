@@ -6,6 +6,7 @@ const test = require('node:test');
 const {
   buildOwnershipGraph,
 } = require('../../out/ownership/ownershipGraphModel.js');
+const ownershipTransitions = require('../../out/ownership/ownershipTransitions.js');
 
 function loadFixture(name) {
   const filePath = path.join(__dirname, 'fixtures', name);
@@ -113,7 +114,7 @@ test('recorded branch_and_loop fixture: if branch shows restored and loop shows 
   assert.match(joinedRow.detail || '', /Active -> Moved/);
 });
 
-test('recorded scalar_and_buffer fixture: Int, u64, Bool use server scalar flag, skip #182 cleanup, and Buffer/struct drop in LIFO order', () => {
+test('recorded scalar_and_buffer fixture: Int, u64, Bool use server scalar flag with no compiler cleanup, and Buffer/struct drop in LIFO order', () => {
   const fixture = loadFixture('scalar_and_buffer.json');
   // Pass semanticModel as undefined to prove scalar detection uses server `node.scalar: true` directly.
   const snapshot = buildOwnershipGraph(fixture.memoryGraph, undefined, 'scalar_and_buffer.act');
@@ -144,6 +145,11 @@ test('recorded scalar_and_buffer fixture: Int, u64, Bool use server scalar flag,
   );
   assert.equal(cleanupRows[0].line, 13);
   assert.equal(cleanupRows[1].line, 13);
+  assert.equal(
+    'shouldSkipScalarCleanupBug182' in ownershipTransitions,
+    false,
+    'bug #182 scalar cleanup filter must be removed now that Actus 0.3.0 omits scalars from cleanup plans',
+  );
 });
 
 test('recorded invalid_file fixture and unavailable answer show server reason and zero rows', () => {

@@ -6,7 +6,7 @@ import {
   ServerOptions,
 } from 'vscode-languageclient/node';
 
-import { ActusCommandId, commandArguments, commandContributionId, commandEntries } from './commands/commandModel';
+import { ActusCommandId, commandArguments, commandContributionId, commandEntries, isActusCommandId } from './commands/commandModel';
 import { ActusCommandPanel } from './commands/commandPanel';
 import type { ActusCommandResult } from './commands/commandExecution';
 import { actusDocumentSelector } from './documentSelector';
@@ -60,7 +60,24 @@ export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(output);
   context.subscriptions.push(vscode.commands.registerCommand(
     'actus.executeCommand',
-    (id: ActusCommandId) => executeActusCommand(id, context, output, diagnostics, commandFeedback),
+    async (id?: unknown) => {
+      let resolvedId: ActusCommandId | undefined = isActusCommandId(id) ? id : undefined;
+      if (!resolvedId) {
+        const picked = await vscode.window.showQuickPick(
+          commandEntries().map(entry => ({
+            label: entry.label,
+            description: entry.description,
+            id: entry.id,
+          })),
+          { placeHolder: 'Select an Actus CLI command to run' },
+        );
+        resolvedId = picked?.id;
+      }
+      if (!resolvedId) {
+        return undefined;
+      }
+      return executeActusCommand(resolvedId, context, output, diagnostics, commandFeedback);
+    },
   ));
   context.subscriptions.push(
     statusBar,
@@ -218,7 +235,7 @@ async function executeActusCommand(
     return undefined;
   }
   const command = resolveWorkingActusCommand(context, configuration, output);
-  const args = commandArguments(id, sourcePath);
+  const args = commandArguments(id, sourcePath, configuration.profile);
   diagnostics.clear();
   output.show(true);
   output.appendLine(`\n$ ${command} ${args.join(' ')}`);
@@ -352,7 +369,7 @@ function createClient(
   };
   const clientOptions: LanguageClientOptions = {
     documentSelector: actusDocumentSelector(),
-    initializationOptions: initializationOptions(configuration.target, configuration.profile, configuration.features),
+    initializationOptions: initializationOptions(configuration.target, configuration.profile),
     workspaceFolder: configuration.workspaceFolder,
     outputChannelName: 'Actus Language Server',
     synchronize: { configurationSection: 'actus' },

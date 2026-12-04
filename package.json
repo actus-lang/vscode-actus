@@ -56,7 +56,7 @@
         "path": "./snippets/actus.json"
       }
     ],
-    "jsonValidation": [
+    "tomlValidation": [
       {
         "fileMatch": "Actus.toml",
         "url": "./schemas/actus-manifest.schema.json"
@@ -207,6 +207,14 @@
         "title": "Actus: Check Toolchain Version"
       }
     ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "actus.executeCommand",
+          "when": "false"
+        }
+      ]
+    },
     "taskDefinitions": [
       {
         "type": "actus",
@@ -260,7 +268,7 @@
           "${workspaceFolder}"
         ],
         "pattern": {
-          "regexp": "^(.*): (error|warning)\\[(E\\d{4})\\] at (\\d+):(\\d+): (.*)$",
+          "regexp": "^(?:error:\\s+)?(?:\\./)?(.*): (error|warning)\\[(E\\d{4})\\] at (\\d+):(\\d+): (.*)$",
           "file": 1,
           "severity": 2,
           "code": 3,
@@ -411,15 +419,7 @@
             "release"
           ],
           "default": "debug",
-          "description": "Actus build profile used for compiler-backed workspace features."
-        },
-        "actus.features": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "default": [],
-          "description": "Actus feature capabilities forwarded to the compiler-backed language server."
+          "description": "Actus build profile passed via --profile to build, run, and test commands, tasks, and the Test Explorer."
         },
         "actus.toolchain.autoDownload": {
           "type": "string",

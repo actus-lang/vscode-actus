@@ -17,6 +17,7 @@ export interface ActusTestRunArgsOptions {
   filePath?: string;
   testName?: string;
   exact?: boolean;
+  profile?: string;
 }
 
 function maskActusLines(source: string): string[] {
@@ -156,6 +157,62 @@ export function parseActusTestOutput(output: string): ParsedTestResult[] {
   return results;
 }
 
+export function expectedModuleNameForFile(relFilePath: string): string | undefined {
+  const normalized = relFilePath.replace(/\\/g, '/').replace(/^\.\//, '');
+  if (!normalized) {
+    return undefined;
+  }
+  const segments = normalized.split('/').filter(Boolean);
+  if (segments.length === 0) {
+    return undefined;
+  }
+  // Root integration tests live under `tests/*.act` -> module `tests`.
+  if (segments[0] === 'tests') {
+    return 'tests';
+  }
+  // Module tests live under `src/<module>/tests/*.act` -> module `<module>` (or `tests` for `src/tests/*.act`).
+  const body = segments[0] === 'src' ? segments.slice(1) : segments;
+  const testsIdx = body.lastIndexOf('tests');
+  if (testsIdx > 0) {
+    return body.slice(0, testsIdx).join('::');
+  }
+  if (testsIdx === 0) {
+    return 'tests';
+  }
+  const stem = body[body.length - 1].replace(/\.act$/i, '');
+  const prefix = body.slice(0, -1);
+  if (prefix.length === 0) {
+    return stem;
+  }
+  if (prefix[prefix.length - 1] === stem) {
+    return prefix.join('::');
+  }
+  return [...prefix, stem].join('::');
+}
+
+export function matchTestResult(
+  results: readonly ParsedTestResult[],
+  relFilePath: string,
+  testName: string,
+): ParsedTestResult | undefined {
+  const byVerb = results.filter(entry => entry.testName === testName);
+  if (byVerb.length === 0) {
+    return undefined;
+  }
+  const expectedModule = expectedModuleNameForFile(relFilePath);
+  if (expectedModule) {
+    const exactModule = byVerb.find(entry => entry.moduleName === expectedModule);
+    if (exactModule) {
+      return exactModule;
+    }
+    const suffixMatch = byVerb.find(entry => entry.moduleName.endsWith(`::${expectedModule}`));
+    if (suffixMatch) {
+      return suffixMatch;
+    }
+  }
+  return byVerb.length === 1 ? byVerb[0] : undefined;
+}
+
 export function buildActusTestArgs(options: ActusTestRunArgsOptions): string[] {
   const args = ['test'];
   if (options.filePath) {
@@ -166,6 +223,9 @@ export function buildActusTestArgs(options: ActusTestRunArgsOptions): string[] {
     if (options.exact) {
       args.push('--exact');
     }
+  }
+  if (options.profile) {
+    args.push('--profile', options.profile);
   }
   return args;
 }

@@ -126,18 +126,6 @@
           {
             "bindingIndex": 3,
             "kind": "dropBinding"
-          },
-          {
-            "bindingIndex": 2,
-            "kind": "dropBinding"
-          },
-          {
-            "bindingIndex": 1,
-            "kind": "dropBinding"
-          },
-          {
-            "bindingIndex": 0,
-            "kind": "dropBinding"
           }
         ],
         "id": "cleanup:0",
@@ -404,18 +392,6 @@
           },
           {
             "bindingIndex": 3,
-            "kind": "dropBinding"
-          },
-          {
-            "bindingIndex": 2,
-            "kind": "dropBinding"
-          },
-          {
-            "bindingIndex": 1,
-            "kind": "dropBinding"
-          },
-          {
-            "bindingIndex": 0,
             "kind": "dropBinding"
           }
         ],

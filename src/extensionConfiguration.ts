@@ -12,7 +12,6 @@ export interface ActusExtensionConfiguration {
   compilerPath: string;
   target: string;
   profile: string;
-  features: string[];
   toolchain: ActusToolchainConfiguration;
   workspaceFolder?: vscode.WorkspaceFolder;
 }
@@ -27,7 +26,6 @@ export function readActusConfiguration(): ActusExtensionConfiguration {
     compilerPath: configuration.get<string>('lsp.path', 'actus'),
     target: configuration.get<string>('target', 'host'),
     profile: configuration.get<string>('profile', 'debug'),
-    features: configuration.get<string[]>('features', []),
     toolchain: {
       autoDownload,
       version: configuration.get<string>('toolchain.version', 'latest'),

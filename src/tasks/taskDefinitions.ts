@@ -35,7 +35,11 @@ export const DEFAULT_ACTUS_TASKS: readonly DefaultActusTaskSpec[] = [
   { label: 'lock --check', definition: { type: ACTUS_TASK_TYPE, command: 'lock', args: ['--check'] } },
 ];
 
-export function buildActusTaskArgs(definition: ActusTaskDefinitionData): string[] {
+function supportsProfileFlag(command: ActusTaskCommand): boolean {
+  return command === 'build' || command === 'run' || command === 'test';
+}
+
+export function buildActusTaskArgs(definition: ActusTaskDefinitionData, profile?: string): string[] {
   const args: string[] = [definition.command];
   if (definition.strict) {
     args.push('--strict');
@@ -43,13 +47,14 @@ export function buildActusTaskArgs(definition: ActusTaskDefinitionData): string[
   if (definition.format) {
     args.push('--format', definition.format);
   }
-  if (Array.isArray(definition.args)) {
-    for (const extra of definition.args) {
-      if (typeof extra === 'string' && extra.trim()) {
-        args.push(extra);
-      }
-    }
+  const extraArgs = Array.isArray(definition.args)
+    ? definition.args.filter((extra): extra is string => typeof extra === 'string' && Boolean(extra.trim()))
+    : [];
+  const hasExplicitProfile = extraArgs.some(arg => arg === '--release' || arg === '--profile');
+  if (profile && supportsProfileFlag(definition.command) && !hasExplicitProfile) {
+    args.push('--profile', profile);
   }
+  args.push(...extraArgs);
   return args;
 }
 

@@ -25,6 +25,14 @@ test('builds deterministic CLI arguments for Actus tasks with strict, format, an
     buildActusTaskArgs({ type: ACTUS_TASK_TYPE, command: 'test' }),
     ['test'],
   );
+  assert.deepEqual(
+    buildActusTaskArgs({ type: ACTUS_TASK_TYPE, command: 'build' }, 'release'),
+    ['build', '--profile', 'release'],
+  );
+  assert.deepEqual(
+    buildActusTaskArgs({ type: ACTUS_TASK_TYPE, command: 'check' }, 'release'),
+    ['check'],
+  );
   assert.equal(isSupportedActusTaskCommand('conformance'), true);
   assert.equal(isSupportedActusTaskCommand('unknown'), false);
   assert.ok(DEFAULT_ACTUS_TASKS.some(task => task.definition.command === 'build' && task.group === 'build'));
@@ -50,4 +58,13 @@ test('$actus problem matcher parses Actus compiler error and warning lines', () 
   const warnMatch = regex.exec('src/lib.act: warning[E1840] at 3:1: missing docstring');
   assert.ok(warnMatch);
   assert.equal(warnMatch[matcher.pattern.severity], 'warning');
+
+  const testPrefixedMatch = regex.exec('error: ./tests/x.act: error[E1069] at 3:31: invalid test return type');
+  assert.ok(testPrefixedMatch, 'expected $actus problem matcher to parse actus test prefixed error line');
+  assert.equal(testPrefixedMatch[matcher.pattern.file], 'tests/x.act');
+  assert.equal(testPrefixedMatch[matcher.pattern.severity], 'error');
+  assert.equal(testPrefixedMatch[matcher.pattern.code], 'E1069');
+  assert.equal(testPrefixedMatch[matcher.pattern.line], '3');
+  assert.equal(testPrefixedMatch[matcher.pattern.column], '31');
+  assert.equal(testPrefixedMatch[matcher.pattern.message], 'invalid test return type');
 });

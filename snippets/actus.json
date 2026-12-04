@@ -3,9 +3,9 @@
     "prefix": "verb",
     "body": [
       "\"\"\"",
-      "${1:Describe what this verb does, its participants, and return value.}",
+      "${1:Describe what this verb does, its participants, and its effects.}",
       "\"\"\"",
-      "verb ${2:action}(${3:erg item: Type}) -> ${4:Unit} {",
+      "verb ${2:action}(${3:erg item: Int}) {",
       "  $0",
       "}"
     ],
@@ -18,11 +18,12 @@
       "${1:Verify expected behavior.}",
       "\"\"\"",
       "meta test",
-      "verb test_${2:behavior}() -> Unit {",
+      "verb test_${2:behavior}() -> Int {",
       "  $0",
+      "  return 0;",
       "}"
     ],
-    "description": "Create an Actus meta test verb"
+    "description": "Create an Actus meta test verb (returns 0 on pass)"
   },
   "Struct Declaration": {
     "prefix": "struct",
@@ -44,7 +45,7 @@
       "\"\"\"",
       "enum ${2:Name} {",
       "  ${3:VariantA},",
-      "  ${4:VariantB}(${5:Int}),",
+      "  ${4:VariantB} { ${5:value}: ${6:Int} },",
       "}"
     ],
     "description": "Create a documented Actus enum"
@@ -56,9 +57,11 @@
       "${1:Describe this packed hardware or wire layout.}",
       "\"\"\"",
       "pack ${2:Register} {",
-      "  layout ${3|little,big|} ${4:u32};",
+      "  erg ${3:storage}: ${4:u32};",
+      "  layout ${5|little,big|};",
       "  fields {",
-      "    ${5:flag}: ${6:u1} at ${7:0};",
+      "    erg ${6:flag}: ${7:u1} at ${8:0};",
+      "    abs _reserved: ${9:u31} at ${10:1} = 0;",
       "  }",
       "}"
     ],
@@ -67,19 +70,19 @@
   "Case Expression": {
     "prefix": "case",
     "body": [
-      "case ${1:value} {",
-      "  ${2:Pattern} => ${3:result},",
+      "case ${1:abs value} {",
+      "  ${2:Sample.Pattern} => ${3:result},",
       "  _ => ${4:fallback},",
       "}"
     ],
-    "description": "Create an Actus case match block"
+    "description": "Create an Actus case match expression"
   },
   "Case Result": {
     "prefix": "caseres",
     "body": [
-      "case ${1:result} {",
+      "case ${1:dat result} {",
       "  Result.Ok(${2:value}) => ${3:$2},",
-      "  Result.Err(${4:err}) => ${5:return Result.Err($4)},",
+      "  Result.Err(${4:_}) => ${5:fallback},",
       "}"
     ],
     "description": "Match an Actus Result[T, E]"
@@ -87,9 +90,9 @@
   "Case Option": {
     "prefix": "caseopt",
     "body": [
-      "case ${1:option} {",
+      "case ${1:dat option} {",
       "  Option.Some(${2:value}) => ${3:$2},",
-      "  Option.None => ${4:return},",
+      "  Option.None => ${4:fallback},",
       "}"
     ],
     "description": "Match an Actus Option[T]"

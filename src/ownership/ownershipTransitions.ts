@@ -69,15 +69,6 @@ export function formatParticipantState(value: unknown, fallback: string): string
 }
 
 /**
- * Temporary filter for Actus compiler bug #182: the cleanup plan still lists a
- * `dropBinding` action for scalar bindings (`scalar: true`). Remove this filter
- * once the compiler stops emitting `dropBinding` for scalars.
- */
-export function shouldSkipScalarCleanupBug182(owner: BindingSummary): boolean {
-  return owner.scalar;
-}
-
-/**
  * Resolves a compiler binding reference to its BindingSummary.
  * Supports both indexed ids ("binding:4") and quoted/unquoted name ids
  * ("binding:\"buf\""), picking the closest preceding binding in source order
@@ -144,7 +135,7 @@ export function buildCleanupActionRow(
 
   if (action.kind === 'dropBinding' && typeof action.bindingIndex === 'number') {
     const owner = bindingById.get(`binding:${action.bindingIndex}`);
-    if (!owner || shouldSkipScalarCleanupBug182(owner)) {
+    if (!owner) {
       return undefined;
     }
     return {
