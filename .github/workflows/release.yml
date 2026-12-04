@@ -56,7 +56,12 @@ jobs:
             --generate-notes
 
       - name: Publish to Visual Studio Marketplace
-        if: ${{ env.VSCE_PAT != '' }}
         env:
           VSCE_PAT: ${{ secrets.VSCE_PAT }}
-        run: npx vsce publish --no-dependencies --packagePath *.vsix -p "$VSCE_PAT"
+        run: |
+          set -euo pipefail
+          if [ -z "${VSCE_PAT:-}" ]; then
+            echo "VSCE_PAT secret is not set; skipping Visual Studio Marketplace publish."
+            exit 0
+          fi
+          npx vsce publish --no-dependencies --packagePath *.vsix -p "$VSCE_PAT"
