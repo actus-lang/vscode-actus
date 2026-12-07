@@ -25,6 +25,7 @@ import { ACTUS_TASK_TYPE } from './tasks/taskDefinitions';
 import { ActusTestController } from './testing/actusTestController';
 import { ActusStatusBar } from './ui/statusBar';
 import { copyMcpConfig, runNewProjectWizard } from './commands/projectWizard';
+import { ActusMcpServers, registerActusMcpServers } from './mcp/mcpServerProvider';
 import {
   checkActusToolchainVersion,
   ensureActusToolchain,
@@ -33,6 +34,7 @@ import {
 } from './toolchain/toolchainManager';
 
 let client: LanguageClient | undefined;
+let mcpServers: ActusMcpServers | undefined;
 const lifecycle = new SerialOperationQueue();
 
 export function activate(context: vscode.ExtensionContext): void {
@@ -52,6 +54,10 @@ export function activate(context: vscode.ExtensionContext): void {
       await refreshCommandContext(commandPanel);
     }
   });
+  mcpServers = registerActusMcpServers(() => resolveWorkingActusCommand(context, readActusConfiguration(), output));
+  if (mcpServers) {
+    context.subscriptions.push(mcpServers);
+  }
   context.subscriptions.push(diagnostics, statusView, commandFeedback, vscode.window.createTreeView('actus.serverStatus', {
     treeDataProvider: statusView,
     showCollapseAll: false,
@@ -283,6 +289,7 @@ function queueRestart(
   statusBar: ActusStatusBar,
   reason: string,
 ): void {
+  mcpServers?.refresh();
   lifecycle.enqueue(async () => {
     output.appendLine(`restarting Actus language server: ${reason}`);
     await stopClient();
