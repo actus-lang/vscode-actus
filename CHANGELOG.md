@@ -2,6 +2,11 @@
 
 All notable changes to the **Actus Language Support** VS Code extension are documented in this file.
 
+## [Unreleased]
+
+### Changed
+- **Actus: Copy MCP Server Config** now copies `"args": ["mcp", "--root", "${workspaceFolder}"]`, so the server reads the open project in VS Code and Cursor, which expand the variable. Needs Actus 0.6.1 or later.
+
 ## [0.2.0] — 2026-12-03
 
 ### Added

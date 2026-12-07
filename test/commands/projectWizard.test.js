@@ -24,7 +24,7 @@ test('generates valid MCP server JSON snippet for actus mcp', () => {
   const parsed = JSON.parse(snippet);
   assert.deepEqual(parsed.mcpServers.actus, {
     command: '/home/user/.actus/current/bin/actus',
-    args: ['mcp'],
+    args: ['mcp', '--root', '${workspaceFolder}'],
   });
 });
 

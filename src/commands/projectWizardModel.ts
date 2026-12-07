@@ -21,7 +21,7 @@ export function buildMcpConfigSnippet(compilerCommand: string): string {
       mcpServers: {
         actus: {
           command: compilerCommand,
-          args: ['mcp'],
+          args: ['mcp', '--root', '${workspaceFolder}'],
         },
       },
     },
