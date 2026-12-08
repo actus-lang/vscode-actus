@@ -102,6 +102,12 @@
           "icon": "images/actus.svg"
         },
         {
+          "id": "actus.packages",
+          "name": "Packages",
+          "type": "webview",
+          "icon": "images/actus.svg"
+        },
+        {
           "id": "actus.serverStatus",
           "name": "Language Server",
           "icon": "images/actus.svg"

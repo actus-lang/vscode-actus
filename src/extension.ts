@@ -8,6 +8,11 @@ import {
 
 import { ActusCommandId, commandArguments, commandContributionId, commandEntries, isActusCommandId } from './commands/commandModel';
 import { ActusCommandPanel } from './commands/commandPanel';
+import { ActusPackagesPanel, PACKAGES_VIEW_ID } from './packages/packagesPanel';
+import { publishArguments, publishPackagePrefill } from './packages/manifestModel';
+import { validatePackageName } from './packages/registryUrlModel';
+import { readFile } from 'node:fs/promises';
+import * as path from 'node:path';
 import type { ActusCommandResult } from './commands/commandExecution';
 import { actusDocumentSelector } from './documentSelector';
 import { ActusExtensionConfiguration, readActusConfiguration } from './extensionConfiguration';
@@ -54,6 +59,11 @@ export function activate(context: vscode.ExtensionContext): void {
       await refreshCommandContext(commandPanel);
     }
   });
+  const packagesPanel = new ActusPackagesPanel(
+    () => resolveWorkingActusCommand(context, readActusConfiguration(), output),
+    output,
+    () => void refreshCommandContext(commandPanel),
+  );
   mcpServers = registerActusMcpServers(() => resolveWorkingActusCommand(context, readActusConfiguration(), output));
   if (mcpServers) {
     context.subscriptions.push(mcpServers);
@@ -63,6 +73,7 @@ export function activate(context: vscode.ExtensionContext): void {
     showCollapseAll: false,
   }));
   context.subscriptions.push(commandPanel, vscode.window.registerWebviewViewProvider('actus.commands', commandPanel));
+  context.subscriptions.push(packagesPanel, vscode.window.registerWebviewViewProvider(PACKAGES_VIEW_ID, packagesPanel));
   context.subscriptions.push(output);
   context.subscriptions.push(vscode.commands.registerCommand(
     'actus.executeCommand',
@@ -241,7 +252,12 @@ async function executeActusCommand(
     return undefined;
   }
   const command = resolveWorkingActusCommand(context, configuration, output);
-  const args = commandArguments(id, sourcePath, configuration.profile);
+  let args = commandArguments(id, sourcePath, configuration.profile);
+  if (id === 'publish') {
+    const packageName = await askPublishPackage(configuration.workspaceFolder?.uri.fsPath);
+    if (!packageName) return undefined;
+    args = publishArguments(packageName);
+  }
   diagnostics.clear();
   output.show(true);
   output.appendLine(`\n$ ${command} ${args.join(' ')}`);
@@ -276,6 +292,22 @@ async function executeActusCommand(
     feedback.show(vscode.window.activeTextEditor, `✕ Actus ${id} failed`);
   }
   return result;
+}
+
+async function askPublishPackage(root: string | undefined): Promise<string | undefined> {
+  let prefill = '';
+  try {
+    prefill = root ? publishPackagePrefill(await readFile(path.join(root, 'Actus.toml'), 'utf8')) : '';
+  } catch {
+    prefill = '';
+  }
+  return vscode.window.showInputBox({
+    title: 'Publish to the registry',
+    prompt: 'Enter <owner>/<name> of the package to publish',
+    value: prefill,
+    placeHolder: 'owner/name',
+    validateInput: validatePackageName,
+  });
 }
 
 export function deactivate(): Thenable<void> {
