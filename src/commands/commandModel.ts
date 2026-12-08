@@ -35,7 +35,7 @@ const COMMANDS: ActusCommandEntry[] = [
   { id: 'watch', label: 'Watch', description: 'Run one watch cycle' },
   { id: 'lock', label: 'Lock', description: 'Validate the lockfile' },
   { id: 'conformance', label: 'Conformance', description: 'Check source structure limits' },
-  { id: 'publish', label: 'Publish', description: 'Validate & package archive' },
+  { id: 'publish', label: 'Publish', description: 'Publish to the registry' },
   { id: 'version', label: 'Version', description: 'Print compiler & LLVM version' },
 ];
 
