@@ -26,6 +26,12 @@
   ],
   "main": "./out/extension.js",
   "contributes": {
+    "mcpServerDefinitionProviders": [
+      {
+        "id": "actus.mcpServers",
+        "label": "Actus compiler (actus mcp)"
+      }
+    ],
     "languages": [
       {
         "id": "actus",

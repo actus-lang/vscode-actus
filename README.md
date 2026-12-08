@@ -62,6 +62,7 @@ Learn more: [Overview & Installation](https://actus-lang.org/vscode/overview-and
 ### Commands, Tasks, Status Bar & Project Tools
 - **Actus Commands Sidebar & Tasks:** Run `init`, `check`, `build`, `run`, `test`, `fix`, `fmt`, `fmt-check`, `watch`, `lock`, `conformance`, `publish`, and `version` from the sidebar, Command Palette, or `type: "actus"` VS Code tasks (`Ctrl+Shift+B`) with the `$actus` problem matcher.
 - **Status Bar & Quick Actions:** Shows the active compiler version, build profile, and target triple with the Actus logo; click it to restart the server, open the Ownership Panel, switch profile, check toolchain updates, or copy the MCP server config.
+- **MCP Server for Agents:** On VS Code 1.101 or later the extension registers `actus mcp` in VS Code's MCP server list, one server per workspace folder, so an agent can ask the compiler about the project without a hand-written `mcp.json`.
 - **Project Wizard & Helpers:** Create a new project with **Actus: Create New Project...** (`std` or `core` runtime), copy an `actus mcp` configuration snippet with **Actus: Copy MCP Server Config**, and validate `Actus.toml` via `tomlValidation` (requires the **Even Better TOML** extension).
 
 Learn more: [Commands, Tasks & Status Bar](https://actus-lang.org/vscode/commands-tasks-and-status-bar/)

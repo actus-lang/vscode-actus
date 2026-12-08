@@ -2,6 +2,14 @@
 
 All notable changes to the **Actus Language Support** VS Code extension are documented in this file.
 
+## [Unreleased]
+
+### Added
+- **Actus MCP server in VS Code:** the extension registers `actus mcp` with VS Code's MCP server list (VS Code 1.101 or later), one server per workspace folder, started in that folder with the compiler the extension uses. An agent in VS Code can use the compiler without a hand-written `mcp.json`.
+
+### Changed
+- **Actus: Copy MCP Server Config** now copies `"args": ["mcp", "--root", "${workspaceFolder}"]`, so the server reads the open project in VS Code and Cursor, which expand the variable. Needs Actus 0.6.1 or later.
+
 ## [0.2.0] — 2026-12-03
 
 ### Added
